@@ -1,10 +1,5 @@
 بيت مقفول — لعبة رعب ثلاثية الأبعاد
-===============================
 البرمجة والتصميم: Instinct لـ السيد الملاح
-محرك: Three.js (رخصة MIT)
-
-موديلات الأثاث: Poly Haven — رخصة CC0 (ملكية عامة)
-  https://polyhaven.com/models
-الخامات (PBR): Poly Haven — رخصة CC0
-  https://polyhaven.com/textures
-الأصوات: مولّدة بالكود (WebAudio) — مفيش أي صوت محمي بحقوق
+محرك: Three.js (MIT)
+موديلات وخامات: Poly Haven (CC0)
+الأصوات: مولّدة بالكود (WebAudio)

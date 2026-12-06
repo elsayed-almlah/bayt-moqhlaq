@@ -82,7 +82,7 @@ h1{font-size:29px;margin:0 0 8px;letter-spacing:1px;color:#e6d6bd;text-shadow:0 
 #scare.on{display:block}
 #scareCv{width:100%;height:100%;display:block}
 </style>
-</head>
+<link rel="icon" href="data:,"></head>
 <body>
 <div id="vig"></div>
 <div id="slats"></div>
@@ -4213,7 +4213,7 @@ function init3D(){
   renderer.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderer.outputEncoding=THREE.sRGBEncoding;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.82;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.74;
   renderer.physicallyCorrectLights=false;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   cv=renderer.domElement;
@@ -4221,8 +4221,8 @@ function init3D(){
   document.body.insertBefore(renderer.domElement,document.body.firstChild);
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x050505);
-  scene.fog=new THREE.FogExp2(0x06060a,0.105);
-  camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,0.05,80);
+  scene.fog=new THREE.FogExp2(0x06060a,0.125);
+  camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.05,80);
   camera.rotation.order='YXZ';
   clock=new THREE.Clock();
 
@@ -4234,9 +4234,9 @@ function init3D(){
   MAT.bathFloor=stdMat('bath','bath_nor',1,1,{roughness:0.28,normalScale:0.8,color:0x8e8b80});
   MAT.carpet=stdMat('carpet','carpet_nor',1,1,{roughness:1.0});
   MAT.ceil=new THREE.MeshStandardMaterial({color:0x0c0a09,roughness:1,metalness:0});
-  MAT.door=new THREE.MeshStandardMaterial({color:0xc9bda2,roughness:0.62,metalness:0.02});
-  MAT.doorPanel=new THREE.MeshStandardMaterial({color:0xbdb096,roughness:0.66,metalness:0.02});
-  MAT.doorExit=new THREE.MeshStandardMaterial({color:0x4a3626,roughness:0.7,metalness:0.02});
+  MAT.door=stdMat('wood','wood_nor',0.5,1.35,{color:0x7a5c3a,roughness:0.72,normalScale:0.7});
+  MAT.doorPanel=stdMat('wood','wood_nor',0.35,0.55,{color:0x6a4f31,roughness:0.78,normalScale:0.7});
+  MAT.doorExit=stdMat('wood','wood_nor',0.5,1.35,{color:0x33251a,roughness:0.75,normalScale:0.6});
   MAT.dark=new THREE.MeshStandardMaterial({color:0x2a2119,roughness:0.9});
   MAT.cream=new THREE.MeshStandardMaterial({color:0xcfc3a8,roughness:0.8});
   MAT.brown=new THREE.MeshStandardMaterial({color:0x4a3226,roughness:0.85});
@@ -4439,7 +4439,7 @@ function buildItems(){
 }
 function buildCreature(){
   const g=new THREE.Group();
-  const prim=new THREE.Group();prim.add(prim);
+  const prim=new THREE.Group();
   const legL=addBox(0.17,0.85,0.17,MAT.dark,-0.11,0.42,0,prim);
   const legR=addBox(0.17,0.85,0.17,MAT.dark,0.11,0.42,0,prim);
   const torso=addBox(0.44,0.62,0.26,MAT.cream,0,1.15,0,prim);
@@ -5508,7 +5508,7 @@ function buildDecor(){
   // ورق الحيط
   const B=(w,h,d,m,x,y,z,gp,ry)=>addBox(w,h,d,m,x,y,z,gp,ry);
   const Mb=c=>new THREE.MeshLambertMaterial({color:c});
-  const trim=Mb(0xcfc4a8), frameM=Mb(0x3a2616), curt=Mb(0x4a1c20), porc=Mb(0xe2ded0), tileBlue=Mb(0x6f8f93), dark=Mb(0x1b1a18);
+  const trim=Mb(0xcfc4a8), frameM=Mb(0x3a2616), curt=Mb(0x2b1418), porc=Mb(0xe2ded0), tileBlue=Mb(0x6f8f93), dark=Mb(0x1b1a18);
   // وزرة (بيز بورد) على كل الحيطان
   const baseG=new THREE.Group();scene.add(baseG);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
@@ -5708,6 +5708,7 @@ function setupModel(root,clips){
   try{
     const px=creatureGroup.position.x,pz=creatureGroup.position.z;
     creatureGroup.position.set(0,0,0);
+    if(root.parent)root.parent.remove(root);
     creatureGroup.add(root);
     root.rotation.y=Math.PI;
     root.updateMatrixWorld(true);
@@ -5902,7 +5903,13 @@ function sWhisper(pan,vol){
   }catch(e){}
 }
 /* جودة متغيرة: تقيس زمن الفريم وتظبط دقة الرندر */
-let scareLift=0;
+let scareLift=0, lastGood={x:12.5,y:15.2};
+function camBlocked(x,y){const r=0.30;return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r);}
+function wallClamp(){
+  if(camBlocked(player.x,player.y)){
+    if(!camBlocked(lastGood.x,lastGood.y)){player.x=lastGood.x;player.y=lastGood.y;}
+  }else{lastGood.x=player.x;lastGood.y=player.y;}
+}
 let ftEma=0.016, qCool=0.6, qDown=0, qUp=0, pr=Math.min(1.25,window.devicePixelRatio||1);
 function adaptiveQuality(){
   const now=performance.now();
@@ -5947,6 +5954,73 @@ function audioTick(dt){
   }
 }
 
+/* ===== ترقية أي مادة من غير خامة لخامة حقيقية ===== */
+function upgradeFlat(){
+  const cache=new Map();
+  const LUM=c=>0.2126*c.r+0.7152*c.g+0.0722*c.b;
+  const pick=(c)=>{
+    const L=LUM(c),h=c.getHex(),warm=c.r>c.b*1.12;
+    if(h===0xa8853f||h===0xc8a15a||h===0xc7a24a)return stdMat('wood','wood_nor',1,1,{color:h,roughness:0.34,metalness:0.72});
+    if(L>0.42)return stdMat('wall','wall_nor',1.6,1.6,{color:h,roughness:0.58,normalScale:0.55});
+    if(warm)return stdMat('wood','wood_nor',1.2,1.2,{color:h,roughness:0.80,normalScale:0.6});
+    return stdMat('carpet','carpet_nor',1.4,1.4,{color:h,roughness:0.95,normalScale:0.5});
+  };
+  let n=0;
+  scene.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    const arr=Array.isArray(o.material)?o.material:[o.material];
+    const out=arr.map(mm=>{
+      if(!mm||mm.map||!mm.color)return mm;
+      if(mm.type==='MeshBasicMaterial'){
+        if(mm.color&&mm.color.getHex()>0xe8e8e8){mm.color=new THREE.Color(0xffcf9a);}
+        return mm;
+      }
+      if(mm.type==='MeshPhysicalMaterial')return mm;
+      if(cache.has(mm.uuid))return cache.get(mm.uuid);
+      let nm;
+      try{nm=pick(mm.color);}catch(e){return mm;}
+      nm.side=mm.side;nm.transparent=mm.transparent;nm.opacity=mm.opacity;
+      nm.emissive=mm.emissive?mm.emissive.clone():new THREE.Color(0x000000);
+      nm.emissiveIntensity=mm.emissiveIntensity||1;
+      cache.set(mm.uuid,nm);n++;return nm;
+    });
+    o.material=Array.isArray(o.material)?out:out[0];
+  });
+  return n;
+}
+/* ===== الورق والمفاتيح على سطح منطقي ===== */
+function snapItems(){
+  for(const it of ITEMS){
+    let best=null,bd=1.5;
+    for(const p of PROPS){
+      const h=p.h||0;if(h<0.35||h>1.4)continue;
+      const d=Math.hypot(p.x-it.x,p.y-it.y);
+      if(d<bd){bd=d;best=p;}
+    }
+    it.z=best?(best.h+0.03):0.06;
+    const mm=meshes.items[it.id];
+    if(mm)mm.position.set(it.x,it.z,it.y);
+  }
+}
+/* ===== vignette + حبيبات فيلم ===== */
+function filmOverlay(){
+  if(document.getElementById('film'))return;
+  const d=document.createElement('div');d.id='film';
+  d.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.55;'+
+    'background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 38%,rgba(0,0,0,.55) 82%,rgba(0,0,0,.86) 100%)';
+  document.body.appendChild(d);
+  const g=document.createElement('div');g.id='grain';
+  const cv=document.createElement('canvas');cv.width=cv.height=96;
+  const cx=cv.getContext('2d');const im=cx.createImageData(96,96);
+  for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=26;}
+  cx.putImageData(im,0,0);
+  g.style.cssText='position:fixed;inset:-10%;z-index:4;pointer-events:none;opacity:.30;'+
+    'background-image:url('+cv.toDataURL()+');background-size:128px 128px;animation:grn .7s steps(3) infinite';
+  const st=document.createElement('style');
+  st.textContent='@keyframes grn{0%{transform:translate(0,0)}33%{transform:translate(-4px,3px)}66%{transform:translate(3px,-4px)}100%{transform:translate(0,0)}}';
+  document.head.appendChild(st);document.body.appendChild(g);
+}
+
 function flashOn(ms){
   let f=document.getElementById('flash');
   if(!f){f=document.createElement('div');f.id='flash';
@@ -5973,8 +6047,16 @@ function caught(){
   },1350);
 }
 
+function firstTouch(){
+  if(window.__upg)return;
+  window.__upg=1;
+  try{const n=upgradeFlat();console.log('[upgradeFlat]',n);}catch(e){}
+  try{snapItems();}catch(e){}
+  try{filmOverlay();}catch(e){}
+}
 function loop(){
   requestAnimationFrame(loop);
+  if(!window.__upg)firstTouch();
   const dt=Math.min(0.05,clock.getDelta());
   if(shake>0)shake=Math.max(0,shake-dt*2.2);
 
@@ -6004,6 +6086,7 @@ function loop(){
         updateInv();updateObj();
       }
     }
+    wallClamp();
     updCreature(dt);
     audioTick(dt);
     refreshPrompt();
