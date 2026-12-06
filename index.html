@@ -5429,7 +5429,7 @@ function attachHorrorHead(root){
   const g=new THREE.Group();
   bone.add(g);
 
-  const skinMat=new THREE.MeshStandardMaterial({color:0x070605,roughness:1.0,metalness:0});
+  const skinMat=new THREE.MeshBasicMaterial({color:0x080706,fog:true});
   const skinDark=new THREE.MeshStandardMaterial({color:0x6f665a,roughness:0.98,metalness:0});
   const sk=new THREE.Matrix4().compose(new THREE.Vector3(0,0,0),new THREE.Quaternion(),new THREE.Vector3(1.0,1.16,1.02));
   const jq=new THREE.Quaternion().setFromEuler(new THREE.Euler(0.28,0,0));
@@ -5450,7 +5450,7 @@ function attachHorrorHead(root){
   }
   fgeo.computeVertexNormals();
   const face=new THREE.Mesh(fgeo,new THREE.MeshBasicMaterial({
-    map:horrorFaceTex(),color:0x39342c,transparent:false,fog:true}));
+    map:horrorFaceTex(),color:0x2b2621,transparent:false,fog:true}));
   face.position.set(0,0.004,0.026);g.add(face);
   // وهج الفم
   const mc=document.createElement('canvas');mc.width=mc.height=128;
@@ -5480,7 +5480,7 @@ function attachHorrorHead(root){
   }
   // شعر متقطع طويل
   // برقع قماش غامق بدل الشبكة السلك
-  const clothMat=new THREE.MeshStandardMaterial({color:0x0a0806,roughness:1,metalness:0});
+  const clothMat=new THREE.MeshBasicMaterial({color:0x040403,fog:true});
   const capM=new THREE.Matrix4().compose(new THREE.Vector3(0,0.004,-0.004),new THREE.Quaternion(),
     new THREE.Vector3(1.06,1.18,1.10));
   const veilM=new THREE.Matrix4().compose(new THREE.Vector3(0,-0.10,-0.055),
