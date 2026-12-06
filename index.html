@@ -4830,7 +4830,7 @@ function nearestTarget(){
   for(const d of DOORS){
     const cx=d.x+0.5,cy=d.y+0.5;
     const dd=Math.hypot(cx-player.x,cy-player.y);
-    if(dd<1.35&&dd<bd){bd=dd;best={type:d.exit?'exit':'door',d,dd};}
+    if(dd<1.85&&dd<bd){bd=dd;best={type:d.exit?'exit':'door',d,dd};}
   }
   for(const p of PROPS){
     if(!p.safe)continue;
