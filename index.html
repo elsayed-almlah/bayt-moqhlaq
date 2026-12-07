@@ -4450,7 +4450,7 @@ function buildItems(){
     scene.add(g);it.mesh=g;meshes.items[it.id]=g;
   }
 }
-/* ============ بناء المخلوق إجرائياً: جسم نحيف طويل، راس بيضاوية، عينين غويطة ============ */
+/* ============ بناء المخلوق إجرائياً: جسم نحيف بوسط وكتاف، إيدين طويلة، راس بفك ============ */
 const CM={};
 function cmRim(mat,rimColor,amt,pow){
   mat.onBeforeCompile=(sh)=>{
@@ -4468,9 +4468,6 @@ function buildCreature(){
   const g=new THREE.Group();
   const body=new THREE.Group();g.add(body);
   const matBody=cmRim(new THREE.MeshStandardMaterial({color:0x000000,roughness:0.94,metalness:0.0}),0x2a3440,0.50,2.3);
-  const matHead=cmRim(new THREE.MeshStandardMaterial({color:0x0b0b0a,roughness:0.99,metalness:0.0}),0x08080a,0.20,2.2);
-  const matCave=new THREE.MeshStandardMaterial({color:0x030302,roughness:1.0,metalness:0.0,side:THREE.DoubleSide});
-  const matBone=matCave;
   const matHole=new THREE.MeshBasicMaterial({color:0x000000,fog:true});
   const matDot=new THREE.MeshBasicMaterial({color:0x6b675d,fog:true});
   const mk=(geo,mat,parent,x,y,z)=>{
@@ -4479,58 +4476,67 @@ function buildCreature(){
     m.castShadow=true;m.receiveShadow=true;m.userData.noUp=1;
     (parent||body).add(m);return m;
   };
-  const cyl=(rt,rb,h,seg)=>new THREE.CylinderGeometry(rt,rb,h,seg||10,1,false);
+  const cyl=(rt,rb,h,seg)=>new THREE.CylinderGeometry(rt,rb,h,seg||12,1,false);
   const sph=(seg)=>new THREE.SphereGeometry(1,seg||14,Math.max(8,(seg||14)-4));
 
-  // ===== الحوض والجذع (نحيف جداً) =====
-  mk(sph(12),matBody,body,0,1.07,0).scale.set(0.086,0.070,0.058);
-  const torso=mk(cyl(0.086,0.066,0.72,14),matBody,body,0,1.43,0);
-  torso.scale.set(1,1,0.56);
-  mk(sph(14),matBody,body,0,1.790,0).scale.set(0.074,0.040,0.046);
-  mk(sph(14),matBody,body,0,1.075,0).scale.set(0.070,0.038,0.050);
-  mk(cyl(0.024,0.030,0.15,10),matBody,body,0,1.842,-0.008).scale.set(1,1,0.9);
+  // ===== الحوض =====
+  mk(sph(12),matBody,body,0,1.10,0).scale.set(0.086,0.060,0.054);
+  // ===== الجذع: خصر ضيق وكتاف أعرض =====
+  const waist=mk(cyl(0.050,0.078,0.20,14),matBody,body,0,1.20,0);waist.scale.set(1,1,0.62);
+  const chest=mk(cyl(0.092,0.050,0.50,14),matBody,body,0,1.55,0);chest.scale.set(1,1,0.62);
+  mk(sph(14),matBody,body,0,1.790,0).scale.set(0.092,0.042,0.050);   // كتفين
+  // ===== رقبة رفيعة طويلة باينة =====
+  mk(cyl(0.021,0.027,0.165,10),matBody,body,0,1.868,-0.004);
 
-  // ===== الراس: كرة بتتشكّل — تجاويف عينين وبق محفورين في نفس المجسم =====
+  // ===== الراس: جمجمة أعرض من فوق وفك أضيق =====
   const head=new THREE.Group();
-  head.position.set(0,1.878,-0.014);
+  head.position.set(0,1.958,-0.010);
   body.add(head);
   CM.head=head;
-  const RX=0.086,RY=0.134,RZ=0.098;
+  const RX=0.086,RY=0.132,RZ=0.098;
   const skullGeo=new THREE.SphereGeometry(1,72,54);
   {
     const pp=skullGeo.attributes.position;
     const n=pp.count;
     const col=new Float32Array(n*3);
     const pale=[0.0085,0.0080,0.0068];
-    const EYE=[{x:-0.0320,y:0.013,rx:0.0300,ry:0.0330,d:0.0265,tilt:-0.26},
-               {x: 0.0308,y:0.010,rx:0.0288,ry:0.0320,d:0.0265,tilt:0.26}];
-    const MOUTH={x:0,y:-0.054,rx:0.0520,ry:0.0078,d:0.0170};
+    const EYE=[{x:-0.0325,y:0.016,rx:0.0300,ry:0.0335,d:0.0265,tilt:-0.26},
+               {x: 0.0312,y:0.013,rx:0.0288,ry:0.0325,d:0.0265,tilt:0.26}];
+    const MOUTH={x:0,y:-0.052,rx:0.0505,ry:0.0058,d:0.0170};
     for(let i=0;i<n;i++){
       let vx=pp.getX(i),vy=pp.getY(i),vz=pp.getZ(i);
-      if(vy<0){const k=1.0+0.30*vy;vx*=k;vz*=k;}
+      // فك أضيق من الجمجمة + جمجمة أعرض شوية من فوق
+      if(vy<0.12){
+        const t=Math.min(1,(0.12-vy)/1.12);
+        const k=1.0-0.42*Math.pow(t,1.25);
+        vx*=k;vz*=(0.94+0.06*k);
+      }else{
+        const t=(vy-0.12)/0.88;
+        vx*=(1.0+0.10*t);
+      }
       let px=vx*RX,py=vy*RY,pz=vz*RZ;
+      if(vy>0.12){const tt=(vy-0.12)/0.88;py*=1.0+0.11*tt;}
       let dark=0,dent=0;
-      const front=pz<0;
-      if(front){
+      if(pz<0){
         for(const e of EYE){
           let dx=(px-e.x)/e.rx,dy=(py-e.y)/e.ry;
           const ca=Math.cos(e.tilt||0),sa=Math.sin(e.tilt||0);
-          const rx2=dx*ca-dy*sa, ry2=dx*sa+dy*ca;
-          dx=rx2;dy=ry2;
-          const dd=Math.sqrt(dx*dx+dy*dy);
+          const qx=dx*ca-dy*sa, qy=dx*sa+dy*ca;
+          const dd=Math.sqrt(qx*qx+qy*qy);
           if(dd<1){
             const f=Math.pow(1-dd,1.35);
             dent=Math.max(dent,f*e.d);
-            dark=Math.max(dark,Math.min(1,f*2.3));
+            dark=Math.max(dark,Math.min(1,f*3.4));
           }
         }
         {
-          const dx=(px-MOUTH.x)/MOUTH.rx,dy=(py-MOUTH.y)/MOUTH.ry;
-          const dd=Math.sqrt(dx*dx+dy*dy);
-          if(dd<1){
-            const f=Math.pow(1-dd,0.85);
-            dent=Math.max(dent,f*MOUTH.d);
-            dark=Math.max(dark,Math.min(1,f*1.9));
+          // شق مستقيم: مسافة صندوقية (superellipse) عشان الحواف تطلع مستقيمة
+          const dx=(px-MOUTH.x)/MOUTH.rx, dy=(py-MOUTH.y)/MOUTH.ry;
+          const q=Math.pow(Math.pow(Math.abs(dx),6)+Math.pow(Math.abs(dy),6),1/6);
+          if(q<1){
+            const f=Math.pow(1-q,0.55);
+            dent=Math.max(dent,Math.min(1,f*1.25)*MOUTH.d);
+            dark=Math.max(dark,Math.min(1,f*3.0));
           }
         }
       }
@@ -4550,58 +4556,53 @@ function buildCreature(){
     skullGeo.computeVertexNormals();
   }
   const skullMat=cmRim(new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.99,metalness:0.0}),0x08080a,0.20,2.2);
-  const skull=mk(skullGeo,skullMat,head,0,0.100,0);
-  skull.castShadow=true;
-  for(const e of [{x:-0.0315,y:0.010},{x:0.0305,y:0.007}]){
-    const dot=mk(sph(8),matDot,head,e.x,e.y,-0.0705);
-    dot.scale.setScalar(0.0020);
-    dot.castShadow=false;
-  }
+  mk(skullGeo,skullMat,head,0,0.100,0);
 
   // ===== الرجلين =====
   const legs={};
   for(const side of [-1,1]){
     const k=side<0?'L':'R';
     const hip=new THREE.Group();
-    hip.position.set(side*0.058,1.07,0);
+    hip.position.set(side*0.055,1.10,0);
     body.add(hip);
-    mk(cyl(0.046,0.038,0.55,10),matBody,hip,0,-0.275,0);
-    mk(sph(9),matBody,hip,0,-0.55,0).scale.set(0.041,0.041,0.041);
+    mk(cyl(0.046,0.038,0.56,10),matBody,hip,0,-0.28,0);
+    mk(sph(9),matBody,hip,0,-0.56,0).scale.set(0.040,0.040,0.040);
     const knee=new THREE.Group();
-    knee.position.set(0,-0.55,0);
+    knee.position.set(0,-0.56,0);
     hip.add(knee);
-    mk(cyl(0.036,0.027,0.52,10),matBody,knee,0,-0.26,0);
-    mk(new THREE.BoxGeometry(0.068,0.042,0.175),matBody,knee,0,-0.525,-0.042);
+    mk(cyl(0.036,0.026,0.52,10),matBody,knee,0,-0.26,0);
+    mk(new THREE.BoxGeometry(0.066,0.042,0.175),matBody,knee,0,-0.525,-0.042);
     legs[k]=hip;legs['knee'+k]=knee;
   }
 
-  // ===== الإيدين الطويلة (لتحت الركب) =====
+  // ===== الإيدين: كتف + كوع + رسغ + صوابع، نازلة تحت الركبة =====
   const arms={};
   for(const side of [-1,1]){
     const k=side<0?'L':'R';
     const sho=new THREE.Group();
-    sho.position.set(side*0.086,1.784,-0.010);
+    sho.position.set(side*0.104,1.780,-0.006);
     body.add(sho);
-    mk(sph(9),matBody,sho,0,0,0).scale.set(0.040,0.040,0.040);
-    mk(cyl(0.030,0.025,0.50,10),matBody,sho,0,-0.250,0);
+    mk(sph(10),matBody,sho,0,0.004,0).scale.set(0.040,0.042,0.040);      // كتف
+    mk(cyl(0.028,0.022,0.50,10),matBody,sho,0,-0.250,0);                  // عضد
     const elb=new THREE.Group();
     elb.position.set(0,-0.50,0);
     sho.add(elb);
-    mk(sph(9),matBody,elb,0,0,0).scale.set(0.029,0.029,0.029);
-    mk(cyl(0.024,0.019,0.55,10),matBody,elb,0,-0.275,0);
+    mk(sph(9),matBody,elb,0,0,0).scale.set(0.031,0.033,0.031);            // كوع
+    mk(cyl(0.022,0.016,0.54,10),matBody,elb,0,-0.270,0);                  // ساعد
     const hand=new THREE.Group();
-    hand.position.set(0,-0.55,0);
+    hand.position.set(0,-0.54,0);
     elb.add(hand);
-    mk(new THREE.BoxGeometry(0.044,0.080,0.026),matBody,hand,0,-0.040,0);
+    mk(sph(8),matBody,hand,0,0,0).scale.set(0.019,0.019,0.019);           // رسغ
+    mk(new THREE.BoxGeometry(0.042,0.072,0.024),matBody,hand,0,-0.038,0); // كف
     for(let i=0;i<4;i++){
-      const fx=(-0.0175+i*0.0117);
-      const len=0.112+(i===1||i===2?0.022:0);
-      const fg=mk(cyl(0.0055,0.0035,len,6),matBody,hand,fx,-0.080-len*0.5,-0.004);
-      fg.rotation.z=(i-1.5)*0.075;
-      fg.rotation.x=0.10;
+      const fx=(-0.0165+i*0.0110);
+      const len=0.115+(i===1||i===2?0.026:0);
+      const fg=mk(cyl(0.0052,0.0032,len,6),matBody,hand,fx,-0.076-len*0.5,-0.003);
+      fg.rotation.z=(i-1.5)*0.085;
+      fg.rotation.x=0.12;
     }
-    const thumb=mk(cyl(0.0060,0.0040,0.072,6),matBody,hand,side*0.027,-0.058,-0.006);
-    thumb.rotation.z=side*0.85;
+    const thumb=mk(cyl(0.0058,0.0038,0.070,6),matBody,hand,side*0.026,-0.054,-0.005);
+    thumb.rotation.z=side*0.80;
     arms[k]=sho;arms['elb'+k]=elb;
   }
 
@@ -4614,7 +4615,7 @@ function buildCreature(){
     armL:arms.L,armR:arms.R,elbL:arms.elbL,elbR:arms.elbR,
     prim:body
   };
-  window.__GHOSTBUILD__={parts:Object.keys(creatureParts),h:2.08};
+  window.__GHOSTBUILD__={parts:Object.keys(creatureParts),h:2.17};
 }
 
 
@@ -5636,8 +5637,8 @@ function updateCreatureAnim(dt,spd){
   if(P.armL){
     P.armL.rotation.x=-s*0.20*amp-0.06;
     P.armR.rotation.x=s*0.20*amp-0.06;
-    P.armL.rotation.z=0.055+sw;
-    P.armR.rotation.z=-0.055-sw;
+    P.armL.rotation.z=0.075+sw;
+    P.armR.rotation.z=-0.075-sw;
     P.elbL.rotation.x=0.10+Math.sin(t*1.05)*0.045;
     P.elbR.rotation.x=0.10-Math.sin(t*1.05)*0.045;
     P.elbL.rotation.z=0.05;P.elbR.rotation.z=-0.05;
