@@ -38,6 +38,9 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;color:#
   font-size:14px;color:#efe6d6;text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.9);opacity:0;transition:opacity .18s}
 #prompt.on{opacity:1}
 #prompt small{display:block;font-size:11px;color:#a89d8c;margin-top:4px}
+#helpBtn{position:absolute;top:calc(12px + env(safe-area-inset-top));left:84px;line-height:1.15;
+  pointer-events:auto;background:rgba(18,16,15,.45);border:1px solid rgba(190,170,140,.16);color:#a99f90;
+  font-family:inherit;font-size:11px;padding:5px 11px;border-radius:14px}
 #pauseBtn{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;min-width:62px;line-height:1.15;
   pointer-events:auto;background:rgba(18,16,15,.55);border:1px solid rgba(190,170,140,.2);color:#bdb3a3;
   font-family:inherit;font-size:12px;padding:5px 14px;border-radius:14px}
@@ -90,7 +93,7 @@ h1{font-size:29px;margin:0 0 8px;letter-spacing:1px;color:#e6d6bd;text-shadow:0 
 #scare{position:fixed;inset:0;z-index:20;display:none;pointer-events:none;background:#000}
 #scare.on{display:block}
 #scareCv{width:100%;height:100%;display:block}
-body.ended #keyChip,body.ended #obj,body.ended #inv,body.ended #joy,body.ended #actBtn,body.ended #hideBtn,body.ended #pauseBtn,body.ended #hint{opacity:0 !important;pointer-events:none !important;}
+body.ended #helpBtn,body.ended #keyChip,body.ended #obj,body.ended #inv,body.ended #joy,body.ended #actBtn,body.ended #hideBtn,body.ended #pauseBtn,body.ended #hint{opacity:0 !important;pointer-events:none !important;}
 </style>
 <link rel="icon" href="data:,"></head>
 <body>
@@ -103,6 +106,7 @@ body.ended #keyChip,body.ended #obj,body.ended #inv,body.ended #joy,body.ended #
   <div id="keyChip">مفاتيح <b id="keyChipTxt">٠/٣</b></div>
   <div id="inv"><div class="box"><div class="h">اللي معاك</div><div id="invList">مفيش حاجة</div></div></div>
   <button id="pauseBtn">إيقاف</button>
+  <button id="helpBtn">تعليمات</button>
   <div id="stamWrap"><i id="stam"></i></div>
   <div id="joy"><b id="joyKnob"></b></div>
   <button id="actBtn">تفاعل</button>
@@ -6577,7 +6581,8 @@ function spatial(x,y){
 }
 
 /* ---------- واجهة ---------- */
-let toastT=0;
+let toastT=0,toastUntil=0;
+const INSTR='دوّر على ٣ ورقات (كل ورقة فيها رقم من الكود) أو الكتابة على حيطة الحمام، وجمّع الـ٣ مفاتيح';
 let objHTML='',objHideAt=0,objLast=-1e9,objPending=false,idleX=0,idleY=0,idleT=0;
 function showObj(ms,force){
   if(!objHTML)return;
@@ -6591,8 +6596,13 @@ function showObj(ms,force){
   window.addEventListener(ev,function(){idleT=performance.now()/1000;},{passive:true});
 });
 function toast(msg,ms){
-  const t=$('toast');t.textContent=msg;t.classList.add('on');toastT=(ms||2600)/1000;
+  const t=$('toast');t.textContent=msg;t.classList.add('on');
+  toastT=(ms||2600)/1000;toastUntil=performance.now()/1000+(ms||2600)/1000;
 }
+const __hb=$('helpBtn');
+if(__hb)__hb.addEventListener('click',function(){
+  if(state==='play'||state==='hidden')toast(INSTR,5000);
+});
 let lastPrompt='';
 function setPrompt(txt,sub){
   const p=$('prompt');
@@ -6817,7 +6827,7 @@ function startGame(){
   $('slats').classList.remove('on');
   state='play';
   document.body.classList.remove('ended');
-  toast('دوّر على ٣ ورقات (كل ورقة فيها رقم من الكود) أو الكتابة على حيطة الحمام، وجمّع الـ٣ مفاتيح',4200);
+  toast(INSTR,5000);
 }
 function winGame(){
   endGame(true);
@@ -6825,7 +6835,7 @@ function winGame(){
 function endGame(win){
   state='end';
   if(typeof AU!=='undefined'&&AU.music)AU.music.g.gain.value=0;
-  try{$('toast').classList.remove('on');toastT=0;setPrompt('');$('actBtn').classList.remove('on');$('hideBtn').classList.remove('on');
+  try{$('toast').classList.remove('on');toastT=0;toastUntil=0;setPrompt('');$('actBtn').classList.remove('on');$('hideBtn').classList.remove('on');
     document.body.classList.add('ended');}catch(e){}
   const secs=Math.round(elapsed);
   $('endTitle').textContent=win?'طلعت برة!':'مسكك!';
@@ -8001,7 +8011,7 @@ function loop(){
     }
   }
 
-  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on');}
+  if(toastUntil&&performance.now()/1000>toastUntil){toastUntil=0;toastT=0;$('toast').classList.remove('on');}
   if(objHideAt&&performance.now()/1000>objHideAt){objHideAt=0;const __o=$('obj');if(__o)__o.classList.remove('on');}
   if(state==='play'||state==='hidden'){
     const __now=performance.now()/1000;
