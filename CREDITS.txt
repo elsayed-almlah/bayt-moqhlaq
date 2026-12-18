@@ -2,4 +2,7 @@
 البرمجة والتصميم: Instinct لـ السيد الملاح
 محرك: Three.js (MIT)
 موديلات وخامات: Poly Haven (CC0)
+المخلوق: CreepCreature — حزمة Ultimate Monsters لـ Quaternius (CC0 / ملكية عامة)
+  المصدر: https://quaternius.com  و  https://poly.pizza  — الترخيص: Creative Commons Zero
+  الأنيميشن: Walk1/Walk2/Idle1/Roar من نفس الموديل
 الأصوات: مولّدة بالكود (WebAudio)

@@ -6025,254 +6025,50 @@ function buildCreature(){
   window.__GHOSTBUILD__={parts:Object.keys(creatureParts),h:1.75};
   (async function(){
     try{
-      const buf=await fetch('mdl/oldman.glb').then(r=>r.arrayBuffer());
+      const buf=await fetch('mdl/creep.glb').then(r=>r.arrayBuffer());
       const gltf=await new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej));
       const root=gltf.scene;
       root.rotation.y=Math.PI;
       creatureGroup.add(root);
       if(creatureParts&&creatureParts.body)creatureParts.body.visible=false;
-      function fit(){
+      root.updateMatrixWorld(true);
+      (function fit(){
         const b=new THREE.Box3().setFromObject(root);
         const h=Math.max(0.01,b.max.y-b.min.y);
-        if(Math.abs(h-1.82)>0.03)root.scale.multiplyScalar(1.82/h);
+        root.scale.multiplyScalar(1.98/h);
+        root.updateMatrixWorld(true);
         const b2=new THREE.Box3().setFromObject(root);
         root.position.y-=b2.min.y;
         window.__OH__=+new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y.toFixed(2);
-      }
-      /* ---------- خامات: جلد عجوز رمادي فاتح + هدوم (قميص كريمي + جاكيت بني) ---------- */
-      function mkTex(sz,draw){
-        const c=document.createElement('canvas');c.width=c.height=sz;
-        const x=c.getContext('2d');draw(x,sz);
-        const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;
-        return t;
-      }
-      const SKIN_MAP=mkTex(512,(x,S)=>{
-        x.fillStyle='#5d594f';x.fillRect(0,0,S,S);
-        for(let i=0;i<520;i++){
-          const r=8+Math.random()*46,px=Math.random()*S,py=Math.random()*S;
-          const g=x.createRadialGradient(px,py,0,px,py,r);
-          g.addColorStop(0,Math.random()<0.55?'rgba(86,80,70,0.30)':'rgba(182,176,162,0.22)');
-          g.addColorStop(1,'rgba(0,0,0,0)');
-          x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.2832);x.fill();
-        }
-        for(let i=0;i<70;i++){
-          const px=Math.random()*S,py=Math.random()*S,r=3+Math.random()*11;
-          const g=x.createRadialGradient(px,py,0,px,py,r);
-          g.addColorStop(0,'rgba(104,74,58,0.42)');g.addColorStop(1,'rgba(0,0,0,0)');
-          x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.2832);x.fill();
-        }
-        x.strokeStyle='rgba(58,54,46,0.5)';
-        for(let i=0;i<260;i++){
-          let px=Math.random()*S,py=Math.random()*S;x.lineWidth=0.7+Math.random()*1.4;x.beginPath();x.moveTo(px,py);
-          const n=3+Math.floor(Math.random()*5);
-          for(let j=0;j<n;j++){px+=(Math.random()-0.5)*26;py+=(Math.random()-0.5)*26;x.lineTo(px,py);}
-          x.stroke();
-        }
-        x.strokeStyle='rgba(198,194,182,0.16)';
-        for(let i=0;i<120;i++){
-          const px=Math.random()*S,py=Math.random()*S,l=6+Math.random()*40,an=Math.random()*6.2832;
-          x.lineWidth=0.5+Math.random();x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(an)*l,py+Math.sin(an)*l);x.stroke();
+      })();
+      root.traverse(o=>{
+        if(o.isMesh||o.isSkinnedMesh){
+          o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+          const m=o.material;
+          if(m){m.side=THREE.FrontSide;if(m.roughness!==undefined)m.roughness=Math.min(1,m.roughness*0.92);
+            if(m.metalness!==undefined)m.metalness=Math.max(0,m.metalness*0.5);}
         }
       });
-      const SKIN_ROUGH=mkTex(256,(x,S)=>{
-        x.fillStyle='#f0f0f0';x.fillRect(0,0,S,S);
-        for(let i=0;i<600;i++){
-          const r=2+Math.random()*18,px=Math.random()*S,py=Math.random()*S;
-          const g=x.createRadialGradient(px,py,0,px,py,r);
-          g.addColorStop(0,Math.random()<0.5?'rgba(255,255,255,0.55)':'rgba(40,40,40,0.55)');
-          g.addColorStop(1,'rgba(0,0,0,0)');
-          x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.2832);x.fill();
-        }
-      });
-      const FABRIC=mkTex(128,(x,S)=>{
-        x.fillStyle='#ffffff';x.fillRect(0,0,S,S);
-        for(let i=0;i<S;i+=2){x.fillStyle='rgba(0,0,0,0.07)';x.fillRect(i,0,1,S);x.fillRect(0,i,S,1);}
-        for(let i=0;i<900;i++){x.fillStyle='rgba(0,0,0,'+(0.02+Math.random()*0.05)+')';x.fillRect(Math.random()*S,Math.random()*S,1.5,1.5);}
-      });
-      SKIN_MAP.repeat.set(2,2);SKIN_ROUGH.repeat.set(2,2);FABRIC.repeat.set(3,3);
-      try{SKIN_MAP.encoding=THREE.sRGBEncoding;FABRIC.encoding=THREE.sRGBEncoding;}catch(e){}
-      const SKINMAT=new THREE.MeshStandardMaterial({map:SKIN_MAP,roughnessMap:SKIN_ROUGH,roughness:0.95,metalness:0,color:0xffffff});
-      const HAIRMAT=new THREE.MeshStandardMaterial({color:0x9c968a,roughness:1,metalness:0});
-      const SHIRTMAT=new THREE.MeshStandardMaterial({map:FABRIC,color:0x77705f,roughness:0.99,metalness:0});
-      const VESTMAT=new THREE.MeshStandardMaterial({map:FABRIC,color:0x2e1c0d,roughness:0.99,metalness:0});
-      const PANTSMAT=new THREE.MeshStandardMaterial({map:FABRIC,color:0x2a2823,roughness:0.98,metalness:0});
-      const SHOEMAT=new THREE.MeshStandardMaterial({color:0x17140f,roughness:0.75,metalness:0});
-      const DRESS=[SKINMAT,HAIRMAT,SHIRTMAT,VESTMAT,PANTSMAT,SHOEMAT];
-      /* كل فيرتكس بيتقسم حسب العظمة اللي ماسكاه: جلد / شعر / كم / جاكيت / بنطلون / جزمة */
-      function dress(){
-        if(window.__DRESSED__)return;
-        root.updateMatrixWorld(true);
-        let ok=0,hist=null;
-        root.traverse(o=>{
-          if(!(o.isMesh||o.isSkinnedMesh))return;
-          if(o.userData&&(o.userData.eye||o.userData.claw||o.userData.face))return;
-          const geo=o.geometry;
-          if(!geo||!geo.attributes||!geo.index||!o.skeleton)return;
-          const J=geo.attributes.skinIndex||geo.attributes.JOINTS_0;
-          const W=geo.attributes.skinWeight||geo.attributes.WEIGHTS_0;
-          const pos=geo.attributes.position;
-          if(!J||!W||!pos)return;
-          const bones=o.skeleton.bones,byName={};
-          bones.forEach(bn=>{const vv=new THREE.Vector3();bn.getWorldPosition(vv);byName[(bn.name||'').toLowerCase()]=vv;});
-          const headB=byName['head']||new THREE.Vector3(0,1.6,0);
-          const chestB=byName['chest']||new THREE.Vector3(0,1.3,0);
-          const handB=byName['hand_l']||byName['hand_r']||new THREE.Vector3(0,0.9,0);
-          const n=pos.count,cls=new Uint8Array(n),v=new THREE.Vector3();
-          hist=[0,0,0,0,0,0];
-          for(let i=0;i<n;i++){
-            let bi=0,bw=-1;
-            const ww=[W.getX(i),W.getY(i),W.getZ(i),W.getW(i)],jj=[J.getX(i),J.getY(i),J.getZ(i),J.getW(i)];
-            for(let k=0;k<4;k++){if(ww[k]>bw){bw=ww[k];bi=jj[k];}}
-            const nm=((bones[bi]&&bones[bi].name)||'').toLowerCase();
-            v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
-            let c;
-            const ax=Math.abs(v.x);
-            if(/^(head|eye|jaw|neck)/.test(nm)){c=(/^head/.test(nm)&&v.y>headB.y+0.075)?1:0;}
-            else if(/^(hand|index|middle|ring|pinky|thumb)/.test(nm)){c=0;}
-            else if(/^(foot|toe)/.test(nm)){c=5;}
-            else if(/^(hips|thigh|calf|leg)/.test(nm)){c=4;}
-            else if(/^(upperarm|shoulder)/.test(nm)){c=2;}
-            else if(/^(forearm)/.test(nm)){c=(v.y<handB.y+0.10)?0:2;}
-            else if(/^(spine|chest|clavicle)/.test(nm)){c=(v.y>chestB.y-0.02&&ax<0.075)?2:3;}
-            else{c=3;}
-            cls[i]=c;hist[c]++;
-          }
-          const idx=geo.index.array,buckets=[[],[],[],[],[],[]];
-          for(let i=0;i<idx.length;i+=3){
-            const a=idx[i],b=idx[i+1],cc=idx[i+2];
-            const k=(cls[a]===cls[b])?cls[a]:((cls[b]===cls[cc])?cls[b]:cls[a]);
-            buckets[k].push(a,b,cc);
-          }
-          const total=idx.length,arr=total>65535?new Uint32Array(total):new Uint16Array(total);
-          let off=0;geo.clearGroups();
-          for(let k=0;k<6;k++){
-            const bk=buckets[k];if(!bk.length)continue;
-            for(let j=0;j<bk.length;j++)arr[off+j]=bk[j];
-            geo.addGroup(off,bk.length,k);off+=bk.length;
-          }
-          geo.setIndex(new THREE.BufferAttribute(arr,1));
-          o.material=DRESS.slice();
-          ok++;
-        });
-        if(ok){root.scale.x*=0.93;root.scale.z*=0.96;}   /* أرفع شوية من العرض العريض */
-        window.__DRESSED__=ok;window.__CLSN__=hist;
-      }
-      function eyes(){
-        root.updateMatrixWorld(true);
-        let headB=null;const eyeB=[];
-        root.traverse(o=>{if(o.isBone){const nm=(o.name||'').toLowerCase();
-          if(nm==='head')headB=o;if(nm.indexOf('eye')===0)eyeB.push(o);}});
-        if(!headB||!eyeB.length)return;
-        const em=new THREE.MeshStandardMaterial({color:0x14100a,roughness:0.45,metalness:0,emissive:0x3a1a05,emissiveIntensity:0.5});
-        const eg=new THREE.SphereGeometry(0.014,10,8);
-        for(const eb of eyeB){
-          const pp=new THREE.Vector3();eb.getWorldPosition(pp);headB.worldToLocal(pp);
-          const sp=new THREE.Mesh(eg,em);sp.position.copy(pp);sp.userData.eye=1;headB.add(sp);
-        }
-        window.__EYES__=eyeB.length;
-      }
       const mixer=new THREE.AnimationMixer(root);
       const clips=gltf.animations||[];
       const pick=r=>clips.find(c=>r.test(c.name||''))||null;
-      const CL={idle:pick(/idle/i)||clips[0]||null,walk:pick(/walk/i)||pick(/run/i)||clips[0]||null};
+      const CL={idle:pick(/idle1/i)||pick(/idle/i)||clips[0]||null,
+                walk:pick(/walk1/i)||pick(/walk/i)||pick(/run/i)||clips[0]||null};
       let cur=null;
       function play(clip,ts){
         if(!clip)return;
         if(cur&&cur.getClip()===clip){cur.timeScale=ts;return;}
         const nx=mixer.clipAction(clip);nx.enabled=true;nx.setEffectiveWeight(1);
         nx.setEffectiveTimeScale(ts);nx.reset().play();
-        if(cur)cur.crossFadeTo(nx,0.28,false);
+        if(cur)cur.crossFadeTo(nx,0.35,false);
         cur=nx;
       }
-      /* ---------- مخالب ---------- */
-      const CLAWMAT=new THREE.MeshStandardMaterial({color:0x0a0a0b,roughness:0.3,metalness:0.4});
-      function claws(){
-        if(window.__CLAWS__)return;
-        const tipRe=/(index|middle|ring|pinky|thumb)_03_[LR]$/;
-        const bones=[];root.traverse(o=>{if(o.isBone&&tipRe.test(o.name||''))bones.push(o);});
-        root.updateMatrixWorld(true);
-        const cone=new THREE.ConeGeometry(0.0075,0.05,6);
-        const UP=new THREE.Vector3(0,1,0);
-        for(const b of bones){
-          const par=b.parent;if(!par)continue;
-          const wp=new THREE.Vector3();b.getWorldPosition(wp);
-          const pw=new THREE.Vector3();par.getWorldPosition(pw);
-          const dir=wp.clone().sub(pw).normalize();
-          const pwq=new THREE.Quaternion();par.getWorldQuaternion(pwq);
-          const ldir=dir.clone().applyQuaternion(pwq.clone().invert());
-          const m=new THREE.Mesh(cone,CLAWMAT);
-          m.position.copy(par.worldToLocal(wp.clone())).add(ldir.clone().multiplyScalar(0.026));
-          m.quaternion.setFromUnitVectors(UP,ldir);
-          m.castShadow=true;m.userData.claw=1;
-          par.add(m);
-        }
-        window.__CLAWS__=bones.length;
-      }
-      /* ---------- وش: فم وحواجب وأنف ---------- */
-      function face(){
-        if(window.__FACE__)return;
-        let headB=null,eL=null,eR=null;
-        root.traverse(o=>{if(o.isBone){const n=(o.name||'').toLowerCase();
-          if(n==='head')headB=o;if(n==='eye_l')eL=o;if(n==='eye_r')eR=o;}});
-        if(!headB||!eL||!eR)return;
-        root.updateMatrixWorld(true);
-        const pL=new THREE.Vector3(),pR=new THREE.Vector3(),pH=new THREE.Vector3();
-        eL.getWorldPosition(pL);eR.getWorldPosition(pR);headB.getWorldPosition(pH);
-        const mid=pL.clone().add(pR).multiplyScalar(0.5);
-        const fwd=mid.clone().sub(pH).normalize();
-        const right=pR.clone().sub(pL).normalize();
-        const up=new THREE.Vector3().crossVectors(fwd,right).normalize();
-        const g=Math.max(0.03,pL.distanceTo(pR));
-        const skin=new THREE.MeshStandardMaterial({color:0x8d887b,roughness:0.95,metalness:0});
-        const dark=new THREE.MeshStandardMaterial({color:0x140d09,roughness:0.95,metalness:0});
-        const tooth=new THREE.MeshStandardMaterial({color:0xa9a08b,roughness:0.65,metalness:0});
-        const add=(geo,mat,pos)=>{const m=new THREE.Mesh(geo,mat);
-          m.position.copy(headB.worldToLocal(pos.clone()));m.castShadow=false;m.receiveShadow=false;
-          headB.add(m);return m;};
-        const mouthPos=mid.clone().add(up.clone().multiplyScalar(-g*1.25)).add(fwd.clone().multiplyScalar(g*0.30));
-        add(new THREE.BoxGeometry(g*1.05,g*0.42,g*0.16),dark,mouthPos);
-        for(let i=0;i<5;i++){
-          add(new THREE.BoxGeometry(g*0.14,g*0.13,g*0.10),tooth,
-            mouthPos.clone().add(right.clone().multiplyScalar((i-2)*g*0.20))
-              .add(up.clone().multiplyScalar(g*0.12)).add(fwd.clone().multiplyScalar(g*0.05)));
-        }
-        for(const s of [1,-1]){
-          add(new THREE.BoxGeometry(g*0.42,g*0.34,g*0.10),dark,
-            mid.clone().add(right.clone().multiplyScalar(s*g*0.5))
-               .add(up.clone().multiplyScalar(g*0.10)).add(fwd.clone().multiplyScalar(g*0.12)));
-        }
-        add(new THREE.ConeGeometry(g*0.15,g*0.46,6),skin,
-          mid.clone().add(up.clone().multiplyScalar(-g*0.45)).add(fwd.clone().multiplyScalar(g*0.34)));
-        window.__FACE__=1;
-      }
-      /* ---------- قوام محدّب ---------- */
-      const HUNCH=[['spine',0.12],['spine1',0.17],['chest',0.14],['neck',0.14],['head',-0.20]];
-      const HB=[];let jawB=null;
-      root.traverse(o=>{if(o.isBone){const n=(o.name||'').toLowerCase();
-        const h=HUNCH.find(t=>t[0]===n);if(h)HB.push([o,h[1]]);if(n==='jaw')jawB=o;}});
-      const ARM=[['upperarm_l',0.10],['upperarm_r',0.10],['forearm_l',0.42],['forearm_r',0.42]];
-      const FING=[['_01_',0.30],['_02_',0.34],['_03_',0.18]];
-      const HB2=[];
-      root.traverse(o=>{if(!o.isBone)return;const n=(o.name||'').toLowerCase();
-        const a=ARM.find(t=>t[0]===n);if(a)HB2.push([o,a[1]]);
-        if(/^(index|middle|ring|pinky|thumb)/.test(n)){const f=FING.find(t=>n.indexOf(t[0])>=0);if(f)HB2.push([o,f[1]]);}});
-      const QX=new THREE.Quaternion(),AX=new THREE.Vector3(1,0,0);
-      window.__POSE__=function(){
-        for(let i=0;i<HB.length;i++){QX.setFromAxisAngle(AX,HB[i][1]);HB[i][0].quaternion.multiply(QX);}
-        for(let i=0;i<HB2.length;i++){QX.setFromAxisAngle(AX,HB2[i][1]);HB2[i][0].quaternion.multiply(QX);}
-        if(jawB){QX.setFromAxisAngle(AX,0.10);jawB.quaternion.multiply(QX);}
-      };
+      play(CL.idle,1);
+      window.__DRESSED__=true;window.__CLSN__=[];window.__CLAWS__=0;window.__FACE__=1;window.__EYES__=0;
+      window.__MODELINFO__={src:'CreepCreature (Quaternius, CC0)',clips:clips.map(c=>c.name),h:window.__OH__};
       window.__CREATURE__={mixer:mixer,root:root,idle:CL.idle,walk:CL.walk,play:play,clips:clips.map(c=>c.name)};
-      const applyAll=function(){try{fit();dress();claws();face();
-        let first=null;root.traverse(o=>{if(!first&&(o.isMesh||o.isSkinnedMesh)&&!(o.userData&&o.userData.eye))first=o;});
-        if(first)console.log('CREATUREMAT',first.material.type,first.material.color?'#'+first.material.color.getHexString():'none',
-          'rough',first.material.roughness,'metal',first.material.metalness,
-          'tex',!!first.material.map,'bump',!!first.material.bumpMap,'uv',!!(first.geometry&&first.geometry.attributes&&first.geometry.attributes.uv),
-          'claws',window.__CLAWS__||0,'face',window.__FACE__||0,
-          'meshes',(function(){let n=0;root.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&!(o.userData&&o.userData.eye))n++;});return n;})());
-        if(!window.__EYES__)eyes();}catch(e){window.__PAINTERR__=String(e&&e.message||e);console.warn('oldman-paint',e&&e.message);}};
-      setTimeout(applyAll,120);setTimeout(applyAll,1200);setTimeout(applyAll,3000);
-    }catch(e){console.warn('oldman',e&&e.message);}
+      console.log('CREEP',clips.map(c=>c.name).join(','),'h',window.__OH__);
+    }catch(e){console.warn('creep',e&&e.message);}
   })();
 }
 
