@@ -5163,6 +5163,42 @@ function pbrTex(name,rx,ry,isColor){
   if(isColor)t.encoding=THREE.sRGBEncoding;
   return t;
 }
+/* نرمال مولّد من صورة الخامة نفسها (للحوائط اللي ملهاش normal map) */
+const _norCache={};
+function normFromDiffuse(name,strength){
+  const key=name+'|'+strength;
+  if(_norCache[key])return _norCache[key];
+  const t=new THREE.Texture();
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.anisotropy=4;
+  _norCache[key]=t;
+  const img=new Image();
+  img.onload=function(){
+    try{
+      const W=256,H=256;
+      const cc=document.createElement('canvas');cc.width=W;cc.height=H;
+      const cx2=cc.getContext('2d');cx2.drawImage(img,0,0,W,H);
+      const src=cx2.getImageData(0,0,W,H).data;
+      const out=cx2.createImageData(W,H);
+      const lum=function(x,y){const i=(((y+H)%H)*W+((x+W)%W))*4;return (src[i]*0.299+src[i+1]*0.587+src[i+2]*0.114)/255;};
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        const dx=(lum(x+1,y)-lum(x-1,y))*strength;
+        const dy=(lum(x,y+1)-lum(x,y-1))*strength;
+        const len=Math.sqrt(dx*dx+dy*dy+1);
+        const i=(y*W+x)*4;
+        out.data[i]=Math.round((-dx/len*0.5+0.5)*255);
+        out.data[i+1]=Math.round((-dy/len*0.5+0.5)*255);
+        out.data[i+2]=Math.round((1/len*0.5+0.5)*255);
+        out.data[i+3]=255;
+      }
+      cx2.putImageData(out,0,0);
+      const ct=new THREE.CanvasTexture(cc);
+      ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(1,1);ct.anisotropy=4;
+      t.image=ct.image;t.needsUpdate=true;
+    }catch(e){}
+  };
+  img.src=TXB+name+'_diff.jpg';
+  return t;
+}
 function stdMat(base,nor,rx,ry,o){
   o=o||{};
   const m=new THREE.MeshStandardMaterial({map:pbrTex(base+'_diff',rx,ry,true)});
@@ -5347,7 +5383,7 @@ function init3D(){
   renderer.setPixelRatio(__pr0);
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderer.outputEncoding=THREE.sRGBEncoding;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
   renderer.physicallyCorrectLights=true;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
@@ -5356,13 +5392,15 @@ function init3D(){
   document.body.insertBefore(renderer.domElement,document.body.firstChild);
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x080706);
-  scene.fog=new THREE.FogExp2(0x080706,0.035);
+  scene.fog=new THREE.FogExp2(0x080706,0.043);
   camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.10,80);
   camera.rotation.order='YXZ';
   clock=new THREE.Clock();
 
   // خامات PBR
   MAT.wallpaper=stdMat('peel',null,1,1,{roughness:1.0,color:0x76766e});
+  MAT.wallpaper.normalMap=normFromDiffuse('peel',2.6);
+  MAT.wallpaper.normalScale=new THREE.Vector2(0.85,0.85);
 (function(){
   const c=document.createElement('canvas');c.width=c.height=512;
   const g=c.getContext('2d');
@@ -5423,9 +5461,9 @@ function init3D(){
   MAT.red=new THREE.MeshStandardMaterial({color:0x5c1f1a,roughness:0.9});
   MAT.blood=new THREE.MeshBasicMaterial({color:0x3a0d0a});
   // ===== إضاءة البيت =====
-  scene.add(new THREE.AmbientLight(0x4a525d,0.38));
-  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,1.5));
-  const amb=new THREE.AmbientLight(0x3a342c,0.25);scene.add(amb);
+  scene.add(new THREE.AmbientLight(0x4a525d,0.26));
+  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.62));
+  const amb=new THREE.AmbientLight(0x3a342c,0.17);scene.add(amb);
   const moon=new THREE.DirectionalLight(0xa9c6ea,1.4);
   moon.position.set(18,26,40);moon.castShadow=false;scene.add(moon);
   // كشاف في إيد اللاعب
@@ -5443,7 +5481,7 @@ function init3D(){
     const __full=(r.id==='living')?1.0:(r.id==='bed'?0.90:0.70);
     const cx=(r.x0+r.x1)/2, cz=(r.y0+r.y1)/2;
     for(const off of [[-0.95,-0.7],[0.95,0.7]]){
-      const L=new THREE.PointLight(0xffe8cc,4.2*__full,6.0,2);
+      const L=new THREE.PointLight(0xffe8cc,4.9*__full,5.2,2);
       L.position.set(cx+off[0],1.72,cz+off[1]);
       L.castShadow=false;
       scene.add(L);window.__ROOMLIGHTS__.push(L);
@@ -6582,6 +6620,7 @@ function spatial(x,y){
 
 /* ---------- واجهة ---------- */
 let toastT=0,toastUntil=0;
+let stepAcc=0,ambT=13;
 const INSTR='دوّر على ٣ ورقات (كل ورقة فيها رقم من الكود) أو الكتابة على حيطة الحمام، وجمّع الـ٣ مفاتيح';
 let objHTML='',objHideAt=0,objLast=-1e9,objPending=false,idleX=0,idleY=0,idleT=0;
 function showObj(ms,force){
@@ -6665,6 +6704,8 @@ function movePlayer(dt,mx,my){
   if(run)player.stam=clamp(player.stam-dt*0.30,0,1);
   else player.stam=clamp(player.stam+dt*0.42,0,1);
   if(run)player.noise=diff.hear;
+  stepAcc+=spd;
+  if(stepAcc>(run?1.25:0.92)){stepAcc=0;try{sStep(0,run?0.30:0.17);}catch(e){}}
 }
 
 /* ---------- العفريت ---------- */
@@ -8012,6 +8053,14 @@ function loop(){
   }
 
   if(toastUntil&&performance.now()/1000>toastUntil){toastUntil=0;toastT=0;$('toast').classList.remove('on');}
+  if(AU.ready&&(state==='play'||state==='hidden')){
+    ambT-=dt;
+    if(ambT<=0){
+      ambT=12+Math.random()*15;
+      try{sCreak(Math.random()*2-1,0.09+Math.random()*0.10);}catch(e){}
+      if(Math.random()<0.35)setTimeout(function(){try{sStep(Math.random()*2-1,0.05);}catch(e){}},600+Math.random()*900);
+    }
+  }
   if(objHideAt&&performance.now()/1000>objHideAt){objHideAt=0;const __o=$('obj');if(__o)__o.classList.remove('on');}
   if(state==='play'||state==='hidden'){
     const __now=performance.now()/1000;
