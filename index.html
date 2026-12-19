@@ -5392,7 +5392,7 @@ function init3D(){
   document.body.insertBefore(renderer.domElement,document.body.firstChild);
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x080706);
-  scene.fog=new THREE.FogExp2(0x080706,0.043);
+  scene.fog=new THREE.FogExp2(0x070605,0.055);
   camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.10,80);
   camera.rotation.order='YXZ';
   clock=new THREE.Clock();
@@ -5461,17 +5461,17 @@ function init3D(){
   MAT.red=new THREE.MeshStandardMaterial({color:0x5c1f1a,roughness:0.9});
   MAT.blood=new THREE.MeshBasicMaterial({color:0x3a0d0a});
   // ===== إضاءة البيت =====
-  scene.add(new THREE.AmbientLight(0x4a525d,0.26));
-  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.62));
-  const amb=new THREE.AmbientLight(0x3a342c,0.17);scene.add(amb);
-  const moon=new THREE.DirectionalLight(0xa9c6ea,1.4);
+  scene.add(new THREE.AmbientLight(0x4a525d,0.14));
+  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.26));
+  const amb=new THREE.AmbientLight(0x3a342c,0.09);scene.add(amb);
+  const moon=new THREE.DirectionalLight(0xa9c6ea,0.22);
   moon.position.set(18,26,40);moon.castShadow=false;scene.add(moon);
   // كشاف في إيد اللاعب
-  const fl=new THREE.SpotLight(0xfff6e6,16,16,Math.PI/5.5,0.65,2);
+  const fl=new THREE.SpotLight(0xfff1d8,13.5,15,Math.PI/5.9,0.8,2);
   fl.position.set(0,0.02,0);fl.castShadow=true;
   fl.shadow.mapSize.set(512,512);fl.shadow.camera.near=0.6;fl.shadow.camera.far=18;
   fl.shadow.bias=-0.0015;fl.shadow.normalBias=0.06;fl.shadow.radius=2;
-  const flt=new THREE.Object3D();flt.position.set(0,-0.45,-4.0);camera.add(flt);fl.target=flt;
+  const flt=new THREE.Object3D();flt.position.set(0,-0.45,-4.0);camera.add(flt);fl.target=flt;window.__FLT__=flt;
   camera.add(fl);scene.add(camera);
   camera.traverse(o=>{if(o.isMesh)o.castShadow=false;});
   window.__FLASHLIGHT__=fl;
@@ -5481,7 +5481,7 @@ function init3D(){
     const __full=(r.id==='living')?1.0:(r.id==='bed'?0.90:0.70);
     const cx=(r.x0+r.x1)/2, cz=(r.y0+r.y1)/2;
     for(const off of [[-0.95,-0.7],[0.95,0.7]]){
-      const L=new THREE.PointLight(0xffe8cc,4.9*__full,5.2,2);
+      const L=new THREE.PointLight(0xffe8cc,1.25*__full,4.4,2);
       L.position.set(cx+off[0],1.72,cz+off[1]);
       L.castShadow=false;
       scene.add(L);window.__ROOMLIGHTS__.push(L);
@@ -6202,6 +6202,17 @@ function tryBlink(dist,visible){
   return true;
 }
 
+function creepFade(o){
+  const G=window.__CREATURE__;if(!G||!G.root)return;
+  if(!G.mats){G.mats=[];G.root.traverse(function(m){if((m.isMesh||m.isSkinnedMesh)&&m.material){
+    const a=Array.isArray(m.material)?m.material:[m.material];
+    for(const x of a)if(G.mats.indexOf(x)<0)G.mats.push(x);}});}
+  const tr=o<0.995;
+  for(const m of G.mats){
+    if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true;}
+    m.opacity=o;m.depthWrite=!tr;
+  }
+}
 function updCreature(dt){
   const px=player.x,py=player.y;
   const dx=px-creature.x,dy=py-creature.y,dist=Math.hypot(dx,dy);
@@ -6222,6 +6233,34 @@ function updCreature(dt){
     shake=Math.max(shake,0.9);
   }
   if(visible)creature.seen+=dt;else creature.seen=Math.max(0,creature.seen-dt*0.9);
+
+  // ===== لحظة اختفاء: يقف فجأة، يبص عليك، ويختفي =====
+  if(creature.vanCd===undefined){creature.vanCd=14+Math.random()*12;creature.vanT=0;creature.vanIn=0;}
+  creature.vanCd-=dt;
+  if(creature.vanT<=0&&creature.vanIn<=0&&creature.vanCd<=0&&visible&&dist>3.0&&dist<10.5&&!player.hidden&&elapsed>28){
+    creature.vanT=2.3;creature.vanCd=26+Math.random()*20;
+    if(typeof sWhisper==='function'){const sp=spatial(creature.x,creature.y);sWhisper(sp.pan,Math.max(0.35,sp.vol));}
+    shake=Math.max(shake,0.45);
+  }
+  if(creature.vanT>0){
+    creature.vanT-=dt;
+    creature.a+=angDiff(Math.atan2(dy,dx),creature.a)*Math.min(1,dt*4);
+    if(creature.vanT<=0.6)creepFade(clamp(creature.vanT/0.6,0,1));
+    if(creature.vanT<=0){
+      creepFade(0);
+      let best=null,bd=-1;
+      for(const pp of PATROL){const d2=Math.hypot(pp[0]-px,pp[1]-py);
+        if(d2>8&&d2<26&&d2>bd&&!blockedC(pp[0],pp[1])){bd=d2;best=pp;}}
+      if(best){creature.x=best[0];creature.y=best[1];}
+      creature.path=[];creature.state='patrol';creature.repath=0;creature.seen=0;creature.grace=3;creature.vanIn=2.2;
+    }
+    return;
+  }
+  if(creature.vanIn>0){
+    creature.vanIn-=dt;
+    creepFade(clamp(1-(creature.vanIn/1.6),0,1));
+    if(creature.vanIn<=0)creepFade(1);
+  }
 
   if(visible&&creature.seen>0.28&&creature.grace<=0&&creature.state!=='chase'&&creature.state!=='hunt'){
     creature.state='chase';creature.hunt=0;creature.repath=0;
@@ -7507,6 +7546,12 @@ function syncWorld(dt){
     camera.position.z+=(Math.random()-0.5)*shake*0.06;
     camera.rotation.z=(Math.random()-0.5)*shake*0.05;
   }else camera.rotation.z=0;
+  if(window.__FLT__){
+    const run=player.run?1:0;
+    window.__FLT__.position.x=Math.sin(t*1.1)*0.10+Math.sin(t*9.5)*0.05*run;
+    window.__FLT__.position.y=-0.45+Math.sin(t*2.3)*0.045+Math.cos(t*9.5)*0.03*run;
+    window.__FLT__.position.z=-4.0;
+  }
 }
 
 function uiPolish(){
@@ -7827,6 +7872,10 @@ function loop(){
     refreshPrompt();
     const dd=Math.hypot(creature.x-player.x,creature.y-player.y);
     if(dd<5){hb-=dt;if(hb<=0){sHeart(clamp(1-dd/6,0.1,0.9));hb=0.55+dd*0.12;}}
+    if(creature.whisT===undefined)creature.whisT=10+Math.random()*8;
+    creature.whisT-=dt;
+    if(creature.whisT<=0){creature.whisT=15+Math.random()*18;
+      if(typeof sWhisper==='function'){const sp2=spatial((Math.random()*MW)|0,(Math.random()*MH)|0);sWhisper(sp2.pan,0.5);}}
     if(typeof sBreathLevel==='function'){
       const prox=Math.max(0,1-dd/7);
       const ch=(creature.state==='chase'||creature.state==='hunt')?1.35:1;
