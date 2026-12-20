@@ -6756,10 +6756,26 @@ function endGame(win){
   try{$('toast').classList.remove('on');toastT=0;toastUntil=0;setPrompt('');$('actBtn').classList.remove('on');$('hideBtn').classList.remove('on');
     document.body.classList.add('ended');}catch(e){}
   const secs=Math.round(elapsed);
-  $('endTitle').textContent=win?'طلعت برة!':'مسكك!';
-  $('endSub').innerHTML=win
-    ?('نجحت وطلعت من البيت في '+ar(Math.floor(secs/60))+':'+ar(String(secs%60).padStart(2,'0'))+' دقيقة')
-    :('العفريت لقاك.<br>الوقت: '+ar(Math.floor(secs/60))+':'+ar(String(secs%60).padStart(2,'0')));
+  const tstr=ar(Math.floor(secs/60))+':'+ar(String(secs%60).padStart(2,'0'));
+  const digitsGot=codeDigits.filter(Boolean).length;
+  let eTitle,eSub;
+  if(!win){
+    eTitle='مسكك!';
+    eSub='العفريت لقاك.<br>الوقت: '+tstr
+      +'<br><small>نصيحة: اقفل الباب وراك، واختفي في الدولاب أو تحت السرير لما تحس بيه.</small>';
+  }else if(paperGot&&!noteGot){
+    eTitle='طلعت برة — ولقيت السر';
+    eSub='دوّرت في البيت وجمعت الـ٣ ورقات بنفسك وطلعت في '+tstr+' دقيقة';
+  }else if(noteGot){
+    eTitle='طلعت برة';
+    eSub='عرفت الكود من الكتابة على حيطة الحمام وطلعت في '+tstr+' دقيقة'
+      +(digitsGot<3?'<br><small>فاتك: '+ar(3-digitsGot)+' ورقات من الـ٣</small>':'');
+  }else{
+    eTitle='طلعت برة!';
+    eSub='نجحت وطلعت من البيت في '+tstr+' دقيقة';
+  }
+  $('endTitle').textContent=eTitle;
+  $('endSub').innerHTML=eSub;
   $('end').classList.add('on');
   setPrompt('');
   $('actBtn').classList.remove('on');
