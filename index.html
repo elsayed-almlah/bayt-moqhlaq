@@ -5483,7 +5483,7 @@ function init3D(){
     for(const off of [[-0.95,-0.7],[0.95,0.7]]){
       const L=new THREE.PointLight(0xffe8cc,1.25*__full,4.4,2);
       L.position.set(cx+off[0],1.72,cz+off[1]);
-      L.castShadow=false;
+      L.castShadow=false;L.userData.base=L.intensity;
       scene.add(L);window.__ROOMLIGHTS__.push(L);
     }
   });
@@ -6213,6 +6213,20 @@ function creepFade(o){
     m.opacity=o;m.depthWrite=!tr;
   }
 }
+function peekSpot(px,py,pa){
+  const dirs=[0,0.20,-0.20,0.42,-0.42,0.66,-0.66];
+  for(const off of dirs){
+    for(const d of [5,6,7,8.5,10,12]){
+      const a=pa+off;
+      const x=px+Math.cos(a)*d, y=py+Math.sin(a)*d;
+      if(blockedC(x,y))continue;
+      if(!los(x,y,px,py))continue;
+      if(Math.hypot(x-creature.x,y-creature.y)<3)continue;
+      return [x,y];
+    }
+  }
+  return null;
+}
 function updCreature(dt){
   const px=player.x,py=player.y;
   const dx=px-creature.x,dy=py-creature.y,dist=Math.hypot(dx,dy);
@@ -6260,6 +6274,34 @@ function updCreature(dt){
     creature.vanIn-=dt;
     creepFade(clamp(1-(creature.vanIn/1.6),0,1));
     if(creature.vanIn<=0)creepFade(1);
+  }
+
+  // ===== لمحة: يظهر بعيد في مرماك، يقف يبص، ويختفي =====
+  if(creature.peekCd===undefined){creature.peekCd=32+Math.random()*20;creature.peekT=0;}
+  creature.peekCd-=dt;
+  if(creature.peekT<=0&&creature.vanT<=0&&creature.vanIn<=0&&creature.peekCd<=0&&!visible&&!player.hidden&&elapsed>40&&dist>6.5){
+    let best=peekSpot(px,py,player.a);
+    if(best){
+      creature.x=best[0];creature.y=best[1];
+      creature.a=Math.atan2(py-creature.y,px-creature.x);
+      creature.path=[];creature.peekT=2.5;creature.peekCd=38+Math.random()*26;
+      creepFade(0);
+      if(typeof sWhisper==='function'){const sp3=spatial(creature.x,creature.y);sWhisper(sp3.pan,Math.max(0.3,sp3.vol*0.9));}
+    }
+  }
+  if(creature.peekT>0){
+    creature.peekT-=dt;
+    if(creature.peekT>2.1)creepFade(clamp((2.5-creature.peekT)/0.4,0,1));
+    else if(creature.peekT<0.55)creepFade(clamp(creature.peekT/0.55,0,1));
+    if(creature.peekT<=0){
+      creepFade(0);
+      let far=null,fd=-1;
+      for(const pp of PATROL){const d3=Math.hypot(pp[0]-px,pp[1]-py);
+        if(d3>10&&d3<30&&d3>fd&&!blockedC(pp[0],pp[1])){fd=d3;far=pp;}}
+      if(far){creature.x=far[0];creature.y=far[1];}
+      creature.path=[];creature.state='patrol';creature.repath=0;creature.seen=0;creature.grace=2.5;creature.vanIn=1.2;
+    }
+    return;
   }
 
   if(visible&&creature.seen>0.28&&creature.grace<=0&&creature.state!=='chase'&&creature.state!=='hunt'){
@@ -7551,6 +7593,27 @@ function syncWorld(dt){
     window.__FLT__.position.x=Math.sin(t*1.1)*0.10+Math.sin(t*9.5)*0.05*run;
     window.__FLT__.position.y=-0.45+Math.sin(t*2.3)*0.045+Math.cos(t*9.5)*0.03*run;
     window.__FLT__.position.z=-4.0;
+  }
+  // ===== ارتعاش النور لما الكائن يقرب =====
+  const dCr=Math.hypot(creature.x-player.x,creature.y-player.y);
+  if(window.__ROOMLIGHTS__){
+    for(let i=0;i<window.__ROOMLIGHTS__.length;i++){
+      const L=window.__ROOMLIGHTS__[i];
+      const base=(L.userData&&L.userData.base!==undefined)?L.userData.base:L.intensity;
+      const dL=Math.hypot(L.position.x-creature.x,L.position.z-creature.y);
+      if(dL<6.5){
+        const k=1-dL/6.5;
+        const f=0.72+0.20*Math.sin(t*23+i*1.7)+0.10*Math.sin(t*57+i*0.9);
+        L.intensity=base*(1-k*0.55+k*0.55*f);
+      }else if(Math.abs(L.intensity-base)>0.001){L.intensity=base;}
+    }
+  }
+  if(window.__FLASHLIGHT__){
+    const F=window.__FLASHLIGHT__;
+    if(F.userData.base===undefined)F.userData.base=F.intensity;
+    const near=Math.max(0,1-dCr/7);
+    const fl2=0.5+0.5*Math.sin(t*31)+0.35*Math.sin(t*13.3);
+    F.intensity=F.userData.base*(1-near*0.34+near*0.34*clamp(fl2,0,1));
   }
 }
 
