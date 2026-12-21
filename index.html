@@ -5500,6 +5500,34 @@ function init3D(){
   buildHouse();
   if(typeof buildPropsDetailed==='function')buildPropsDetailed();else buildProps();
   setTimeout(function(){try{vaultDressing();}catch(e){}},0);
+  // خربشة الكود على حيطة الحمام — الأرقام موجودة في المشهد نفسه
+  window.__drawWallCode__=function(){
+    try{
+      const c=document.createElement('canvas');c.width=1024;c.height=512;
+      const g=c.getContext('2d');
+      g.clearRect(0,0,1024,512);
+      const txt=code.map(function(d){return (typeof ar==='function')?ar(d):String(d);}).join(' ');
+      g.textAlign='center';g.textBaseline='middle';g.font='bold 290px system-ui,Segoe UI,sans-serif';
+      for(let k=0;k<4;k++){
+        g.save();g.globalAlpha=(k===3?0.85:0.28);
+        g.fillStyle=k===3?'#241f1b':'#3a332c';
+        g.translate(512+(Math.random()-0.5)*10,262+(Math.random()-0.5)*10);
+        g.rotate((Math.random()-0.5)*0.05);
+        g.fillText(txt,0,0);g.restore();
+      }
+      const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+      if(!window.__WCPL__){
+        const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.28),
+          new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+        pl.position.set(1.045,1.42,3.4);pl.rotation.y=Math.PI/2;scene.add(pl);
+        window.__WCPL__=pl;window.__WCTEX__=tex;window.__WCCV__=c;
+      }else{
+        window.__WCTEX__.image=c;window.__WCTEX__.needsUpdate=true;
+      }
+      window.__WALLCODE__={x:1.045,y:1.5,z:3.4,txt:txt};
+    }catch(e){window.__WALLCODE__={err:String(e&&e.message)};}
+  };
+  window.__drawWallCode__();
   buildItems();
   buildCreature();
 
@@ -6769,6 +6797,7 @@ function resetWorld(){
   objHideAt=0;objLast=-1e9;objPending=false;idleT=performance.now()/1000;idleX=player.x;idleY=player.y;
   const __o0=$('obj');if(__o0)__o0.classList.remove('on');
   code=[1+((Math.random()*9)|0),1+((Math.random()*9)|0),1+((Math.random()*9)|0)];
+  if(window.__drawWallCode__)try{window.__drawWallCode__();}catch(e){}
   elapsed=0;startedAt=performance.now();
   lives=diff.lives;
   hintShown=false;camPitch=0;
@@ -7988,7 +8017,7 @@ function loop(){
       if(Math.hypot(it.x-player.x,it.y-player.y)<3.2){
         it.nearT=true;
         toast(it.kind==='paper'?'فيه ورقة على الأرض قريبة منك — قرّب واستلمها'
-             :it.kind==='note'?'فيه كتابة على حيطة الحمام قريبة منك — قرّب منها'
+             :it.kind==='note'?'قرّب وشوف الحيطة'
              :'فيه مفتاح قريب منك',2200);
       }
     }
@@ -8002,7 +8031,7 @@ function loop(){
           if(codeDigits.every(Boolean)){paperGot=true;toast('كود الخزنة كامل: '+ar(code.join('')),3800);}
         }else if(it.kind==='note'){
           codeDigits=[true,true,true];paperGot=true;noteGot=true;
-          toast('مكتوب على حيطة الحمام: كود الخزنة '+ar(code.join('')),4200);
+          toast('قريت الخربشة على الحيطة',3000);
         }
         else{inv[it.id==='kStudy'?'keyStudy':'keyBed']=true;
           toast('خدت '+(it.id==='kStudy'?'مفتاح المكتب':'مفتاح غرفة النوم'),2400);}
