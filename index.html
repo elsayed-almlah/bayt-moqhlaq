@@ -5447,7 +5447,7 @@ function init3D(){
   MAT.parquet=stdMat('parquet','parquet_nor',1,1,{roughness:0.52});
   MAT.bathFloor=stdMat('bath','bath_nor',1,1,{roughness:0.28,normalScale:0.8,color:0x8e8b80});
   MAT.carpet=stdMat('carpet','carpet_nor',1,1,{roughness:1.0});
-  MAT.ceil=new THREE.MeshStandardMaterial({color:0x9e9280,roughness:0.96,metalness:0.0,side:THREE.DoubleSide,emissive:0x171310,emissiveIntensity:1});
+  MAT.ceil=new THREE.MeshStandardMaterial({color:0x3a342c,roughness:0.98,metalness:0.0,side:THREE.DoubleSide,emissive:0x0a0806,emissiveIntensity:0.35});
   MAT.door=stdMat('wood','wood_nor',0.5,1.35,{color:0x7a5c3a,roughness:0.72,normalScale:0.7});
   MAT.doorPanel=stdMat('wood','wood_nor',0.35,0.55,{color:0x6a4f31,roughness:0.78,normalScale:0.7});
   MAT.doorExit=stdMat('wood','wood_nor',0.5,1.35,{color:0x33251a,roughness:0.75,normalScale:0.6});
@@ -5478,7 +5478,7 @@ function init3D(){
   // لمبة دافية واحدة في نص كل أوضة (أول واحدة بس هي اللي بتعمل ظل)
   window.__ROOMLIGHTS__=[];
   ROOMS.forEach((r,i)=>{
-    const __full=(r.id==='living')?3.8:(r.id==='bed'?0.26:(r.id==='bath'?0.28:(r.id==='kitchen'?0.78:0.70)));
+    const __full=(r.id==='living')?1.50:(r.id==='bed'?0.10:(r.id==='bath'?0.21:(r.id==='kitchen'?0.78:0.70)));
     const cx=(r.x0+r.x1)/2, cz=(r.y0+r.y1)/2;
     for(const off of [[-0.95,-0.7],[0.95,0.7]]){
       const L=new THREE.PointLight(0xffe8cc,22*__full,5.2,2);
@@ -5488,14 +5488,14 @@ function init3D(){
     }
   });
   for(const cxl of [4,11,18]){
-    const L=new THREE.PointLight(0xffe0b8,87,8.5,2);
+    const L=new THREE.PointLight(0xffe0b8,125,8.5,2);
     L.position.set(cxl,2.05,8.5);
     L.castShadow=false;L.userData.base=L.intensity;
     scene.add(L);window.__ROOMLIGHTS__.push(L);
   }
 
   // نور تعويضي لغرفة النوم (الزاوية البعيدة كانت واقعة تحت ٤٠)
-  {const L=new THREE.PointLight(0xffdcae,13,8.0,2);L.position.set(19.5,2.35,13.5);
+  {const L=new THREE.PointLight(0xffdcae,4,8.0,2);L.position.set(19.5,2.35,13.5);
    L.castShadow=false;L.userData.base=L.intensity;scene.add(L);window.__ROOMLIGHTS__.push(L);}
   buildHouse();
   if(typeof buildPropsDetailed==='function')buildPropsDetailed();else buildProps();
@@ -7100,7 +7100,11 @@ function buildPropsDetailed(){
   // سجاد
   const rugs=[[12,8.6,18,0.9],[12.2,13.6,5.2,4.2],[18.6,13.4,4.6,3.4]];
   for(const[rx,rz,rw,rd]of rugs){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(rw,rd),rugMat);
+    const rm=rugMat.clone();
+    const rep=(tx)=>Math.max(1,Math.round(tx/1.4));
+    if(rm.map){rm.map=rm.map.clone();rm.map.needsUpdate=true;rm.map.wrapS=rm.map.wrapT=THREE.RepeatWrapping;rm.map.repeat.set(rep(rw),rep(rd));}
+    if(rm.normalMap){rm.normalMap=rm.normalMap.clone();rm.normalMap.needsUpdate=true;rm.normalMap.wrapS=rm.normalMap.wrapT=THREE.RepeatWrapping;rm.normalMap.repeat.set(rep(rw),rep(rd));}
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(rw,rd),rm);
     m.rotation.x=-Math.PI/2;m.position.set(rx,0.012,rz);m.receiveShadow=true;scene.add(m);
   }
   // لمبة معلقة في المطبخ والصالة
