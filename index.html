@@ -5461,8 +5461,8 @@ function init3D(){
   MAT.red=new THREE.MeshStandardMaterial({color:0x5c1f1a,roughness:0.9});
   MAT.blood=new THREE.MeshBasicMaterial({color:0x3a0d0a});
   // ===== إضاءة البيت =====
-  scene.add(new THREE.AmbientLight(0x4a525d,0.14));
-  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.26));
+  scene.add(new THREE.AmbientLight(0x4a525d,0.19));
+  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.33));
   const amb=new THREE.AmbientLight(0x3a342c,0.09);scene.add(amb);
   const moon=new THREE.DirectionalLight(0xa9c6ea,0.22);
   moon.position.set(18,26,40);moon.castShadow=false;scene.add(moon);
@@ -5478,16 +5478,25 @@ function init3D(){
   // لمبة دافية واحدة في نص كل أوضة (أول واحدة بس هي اللي بتعمل ظل)
   window.__ROOMLIGHTS__=[];
   ROOMS.forEach((r,i)=>{
-    const __full=(r.id==='living')?1.0:(r.id==='bed'?0.90:0.70);
+    const __full=(r.id==='living')?3.8:(r.id==='bed'?0.26:(r.id==='bath'?0.28:(r.id==='kitchen'?0.78:0.70)));
     const cx=(r.x0+r.x1)/2, cz=(r.y0+r.y1)/2;
     for(const off of [[-0.95,-0.7],[0.95,0.7]]){
-      const L=new THREE.PointLight(0xffe8cc,1.25*__full,4.4,2);
+      const L=new THREE.PointLight(0xffe8cc,22*__full,5.2,2);
       L.position.set(cx+off[0],1.72,cz+off[1]);
       L.castShadow=false;L.userData.base=L.intensity;
       scene.add(L);window.__ROOMLIGHTS__.push(L);
     }
   });
+  for(const cxl of [4,11,18]){
+    const L=new THREE.PointLight(0xffe0b8,87,8.5,2);
+    L.position.set(cxl,2.05,8.5);
+    L.castShadow=false;L.userData.base=L.intensity;
+    scene.add(L);window.__ROOMLIGHTS__.push(L);
+  }
 
+  // نور تعويضي لغرفة النوم (الزاوية البعيدة كانت واقعة تحت ٤٠)
+  {const L=new THREE.PointLight(0xffdcae,13,8.0,2);L.position.set(19.5,2.35,13.5);
+   L.castShadow=false;L.userData.base=L.intensity;scene.add(L);window.__ROOMLIGHTS__.push(L);}
   buildHouse();
   if(typeof buildPropsDetailed==='function')buildPropsDetailed();else buildProps();
   setTimeout(function(){try{vaultDressing();}catch(e){}},0);
@@ -7612,7 +7621,7 @@ function syncWorld(dt){
   }
   // ===== ارتعاش النور لما الكائن يقرب =====
   const dCr=Math.hypot(creature.x-player.x,creature.y-player.y);
-  if(window.__ROOMLIGHTS__){
+  if(window.__ROOMLIGHTS__&&!window.__PINLIGHTS__){
     for(let i=0;i<window.__ROOMLIGHTS__.length;i++){
       const L=window.__ROOMLIGHTS__[i];
       const base=(L.userData&&L.userData.base!==undefined)?L.userData.base:L.intensity;
@@ -7624,7 +7633,7 @@ function syncWorld(dt){
       }else if(Math.abs(L.intensity-base)>0.001){L.intensity=base;}
     }
   }
-  if(window.__FLASHLIGHT__){
+  if(window.__FLASHLIGHT__&&!window.__PINLIGHTS__){
     const F=window.__FLASHLIGHT__;
     if(F.userData.base===undefined)F.userData.base=F.intensity;
     const near=Math.max(0,1-dCr/7);
