@@ -7678,9 +7678,14 @@ function syncWorld(dt){
     const F=window.__FLASHLIGHT__;
     if(F.userData.base===undefined)F.userData.base=F.intensity;
     const near=Math.max(0,1-dCr/7);
+    // سقف الكشاف: كل ما السطح يقرّب الشدة تقل، عشان الشاشة ما تبقاش بيضا
+    let dw=3.0;
+    {const dx=Math.cos(player.a),dy=Math.sin(player.a);
+     for(let s2=0.15;s2<=3.0;s2+=0.15){ if(solid(player.x+dx*s2,player.y+dy*s2)){dw=s2;break;} }}
+    const capF=Math.max(0.03,Math.min(1,(dw*dw)/(1.55*1.55)));
     // رجفة الكشاف بطيئة (~٠.٨ هرتز) مش وميض
     const fl2=0.55+0.45*Math.sin(t*5.0);
-    F.intensity=F.userData.base*(1-near*0.20+near*0.20*clamp(fl2,0,1))*(state==='hidden'?0.06:1);
+    F.intensity=F.userData.base*(1-near*0.20+near*0.20*clamp(fl2,0,1))*(state==='hidden'?0.06:1)*(state==='hidden'?1:capF);
   }
 }
 
