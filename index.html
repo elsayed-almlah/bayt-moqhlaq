@@ -6323,9 +6323,24 @@ function updCreature(dt){
     if(typeof sSting==='function')sSting();
     toast('قريب منك! اجرى',1400);
   }
-  if(player.run&&dist<diff.hear&&creature.state!=='chase'&&creature.state!=='hunt'){
-    creature.state='investigate';creature.timer=4.5;setTarget(px,py);creature.repath=0.6;
+  // ===== السمع: أي حركة بتعمل صوت، والمخلوق بيلف ويمشي ناحيتها =====
+  if(creature.noiseCd===undefined)creature.noiseCd=0;
+  creature.noiseCd-=dt;
+  const hearR=player.run?diff.hear:diff.hear*0.58;
+  if(player.moving&&!player.hidden&&dist<hearR&&creature.grace<=0&&
+     creature.state!=='chase'&&creature.state!=='hunt'&&creature.noiseCd<=0){
+    creature.noiseCd=1.1;
+    creature.state='investigate';creature.timer=6;setTarget(px,py);creature.repath=0.35;
+    creature.a+=angDiff(Math.atan2(dy,dx),creature.a)*0.6;
+    if(typeof sGrowl==='function'&&Math.random()<0.4){const spN=spatial(px,py);sGrowl(spN.pan,0.5);}
   }
+  if(creature.state==='investigate'&&player.moving&&!player.hidden&&dist<hearR*1.25){
+    setTarget(px,py);creature.repath=Math.min(creature.repath,0.5);creature.timer=Math.max(creature.timer,3.4);
+  }
+  window.__AI__=window.__AI__||{near:0,chase:0,caught:0,_d:99,st:creature.state};
+  if(!player.hidden){ if(dist<3.5&&window.__AI__._d>=3.5)window.__AI__.near++; }
+  window.__AI__._d=dist;
+  if(window.__AI__.st!==creature.state){ if(creature.state==='chase')window.__AI__.chase++; window.__AI__.st=creature.state; }
 
   if(creature.state==='chase'){
     creature.lastSeen={x:px,y:py};
@@ -6359,7 +6374,8 @@ function updCreature(dt){
     if(creature.repath<=0&&creature.path.length){creature.repath=1;}
   }else{
     if(!creature.path.length||creature.repath<=0){
-      const p=PATROL[(Math.random()*PATROL.length)|0];
+      const __c=PATROL.filter(q=>Math.hypot(q[0]-px,q[1]-py)<15);
+      const p=(__c.length?__c:PATROL)[(Math.random()*(__c.length||PATROL.length))|0];
       setTarget(p[0],p[1]);creature.repath=6;
     }
     creatureStep(dt,diff.spd*0.55*lurchFactor(dt));
@@ -6540,14 +6556,13 @@ function setPrompt(txt,sub){
 function updateObj(){
   let s='';
   if(allKeys()){
-    s='معاك الـ<b>٣ مفاتيح</b> — روح <b>الباب الرئيسي</b> في آخر الطرقة';
+    s='روح <b>الباب الرئيسي</b>';
   }else if(!paperGot){
-    const found=codeDigits.map((v,i)=>v?ar(code[i]):'؟').join(' ');
-    s='كود الخزنة ناقص: <b>'+found+'</b> — ٣ ورقات في أوض مختلفة، أو <b>الكتابة على حيطة الحمام</b>';
+    s='دوّر على <b>الورق والمفاتيح</b>';
   }else if(!inv.mainKey){
-    s='كود الخزنة: <b>'+ar(code.join(''))+'</b> — افتح <b>الخزنة</b> في المكتب';
+    s='افتح <b>الخزنة</b> في المكتب';
   }else{
-    s='فاضل <b>'+ar(3-keysCount())+'</b> مفاتيح — دوّر في أوضة المكتب وغرفة النوم';
+    s='فاضل <b>'+ar(3-keysCount())+'</b> مفاتيح';
   }
   objHTML=s;
   const kc=$('keyChipTxt');if(kc)kc.innerHTML=ar(keysCount())+'/٣';
@@ -6558,8 +6573,7 @@ function updateInv(){
   if(inv.keyStudy)l.push('مفتاح المكتب');
   if(inv.keyBed)l.push('مفتاح غرفة النوم');
   if(inv.mainKey)l.push('مفتاح الباب الرئيسي');
-  if(paperGot)l.push('كود الخزنة: '+ar(code.join('')));
-  else if(codeDigits.some(Boolean))l.push('أرقام الكود: '+codeDigits.map((v,i)=>v?ar(code[i]):'؟').join(' '));
+  if(codeDigits.some(Boolean))l.push('ورقة الكود');
   $('invList').innerHTML=l.length?l.map(x=>'<span class="it">'+x+'</span>').join('<br>'):'مفيش حاجة';
 }
 
@@ -7901,6 +7915,7 @@ function flashOn(ms){
 
 function caught(){
   if(state!=='play'&&state!=='hidden')return;
+  try{window.__AI__=window.__AI__||{};window.__AI__.caught=(window.__AI__.caught||0)+1;}catch(e){}
   if(player.hidden){toast('مختبي... مش لامسك',1600);return;}
   sSting();shake=1.6;state='scare';scareT=performance.now();
   flashOn(820);
@@ -7954,7 +7969,8 @@ function loop(){
       const rightX=-fwdY,rightY=fwdX;
       const __dx=(fwdX*(-my)+rightX*mx)/len, __dy=(fwdY*(-my)+rightY*mx)/len;
       for(let __s=0;__s<__mvSteps;__s++) movePlayer(__mvDt,__dx,__dy);
-    }else{player.run=false;player.stam=clamp(player.stam+dt*0.42,0,1);}
+      player.moving=true;
+    }else{player.run=false;player.moving=false;player.stam=clamp(player.stam+dt*0.42,0,1);}
     for(const it of ITEMS){
       if(it.got||it.nearT)continue;
       if(Math.hypot(it.x-player.x,it.y-player.y)<3.2){
