@@ -13,7 +13,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;color:#
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:2;
   background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,0) 34%,rgba(0,0,0,.28) 70%,rgba(0,0,0,.86) 100%)}
-#slats{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;
+#slats{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;filter:brightness(.55) contrast(1.15);
   background:repeating-linear-gradient(90deg,rgba(0,0,0,.92) 0 10px,rgba(0,0,0,.06) 10px 24px) left top/27% 100% no-repeat,repeating-linear-gradient(90deg,rgba(0,0,0,.92) 0 10px,rgba(0,0,0,.06) 10px 24px) right top/27% 100% no-repeat,linear-gradient(90deg,rgba(0,0,0,.78) 0 18%,rgba(0,0,0,0) 33% 67%,rgba(0,0,0,.78) 82% 100%)}
 #slats.on{display:block}
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
@@ -29,7 +29,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;color:#
   background:rgba(10,9,8,.45);border:1px solid rgba(200,175,140,.18);
   border-radius:12px;padding:6px 10px;white-space:nowrap}
 #keyChip b{color:#e8b464;font-weight:600}
-#inv{position:absolute;bottom:calc(164px + env(safe-area-inset-bottom));left:16px;width:150px;
+#inv{position:absolute;bottom:calc(372px + env(safe-area-inset-bottom));left:12px;width:126px;
   font-size:11px;line-height:1.7;color:#9b9285;text-shadow:0 2px 6px #000;text-align:right}
 #inv .box{border:1px solid rgba(200,175,140,.18);background:rgba(10,9,8,.5);border-radius:9px;padding:6px 9px}
 #inv .h{color:#9a9082;font-size:11.5px;letter-spacing:.2px;margin-bottom:2px}
@@ -6566,7 +6566,7 @@ function updateObj(){
   }
   objHTML=s;
   const kc=$('keyChipTxt');if(kc)kc.innerHTML=ar(keysCount())+'/٣';
-  if(objHideAt>performance.now()/1000){const o=$('obj');if(o)o.innerHTML=s;}
+  if(objHideAt>performance.now()/1000&&state!=='hidden'){const o=$('obj');if(o)o.innerHTML=s;}
 }
 function updateInv(){
   const l=[];
@@ -6633,7 +6633,10 @@ function nearestTarget(){
   for(const d of DOORS){
     const cx=d.x+0.5,cy=d.y+0.5;
     const dd=Math.hypot(cx-player.x,cy-player.y);
-    if(dd<1.85&&dd<bd){bd=dd;best={type:d.exit?'exit':'door',d,dd};}
+    if(dd>1.6||dd<0.001)continue;
+    const dot=((cx-player.x)*Math.cos(player.a)+(cy-player.y)*Math.sin(player.a))/dd;
+    if(dot<0.45)continue;
+    if(dd<bd){bd=dd;best={type:d.exit?'exit':'door',d,dd};}
   }
   for(const p of PROPS){
     if(!p.safe)continue;
@@ -7673,7 +7676,7 @@ function syncWorld(dt){
     if(F.userData.base===undefined)F.userData.base=F.intensity;
     const near=Math.max(0,1-dCr/7);
     const fl2=0.5+0.5*Math.sin(t*31)+0.35*Math.sin(t*13.3);
-    F.intensity=F.userData.base*(1-near*0.34+near*0.34*clamp(fl2,0,1));
+    F.intensity=F.userData.base*(1-near*0.34+near*0.34*clamp(fl2,0,1))*(state==='hidden'?0.06:1);
   }
 }
 
@@ -7972,7 +7975,7 @@ function loop(){
       player.moving=true;
     }else{player.run=false;player.moving=false;player.stam=clamp(player.stam+dt*0.42,0,1);}
     for(const it of ITEMS){
-      if(it.got||it.nearT)continue;
+      if(it.got||it.nearT||state==='hidden')continue;
       if(Math.hypot(it.x-player.x,it.y-player.y)<3.2){
         it.nearT=true;
         toast(it.kind==='paper'?'فيه ورقة على الأرض قريبة منك — قرّب واستلمها'
