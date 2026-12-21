@@ -7930,7 +7930,12 @@ function firstTouch(){
 function loop(){
   requestAnimationFrame(loop);
   if(!window.__upg)firstTouch();
-  const dt=Math.min(0.05,clock.getDelta());
+  const __rawDt=clock.getDelta();
+  const dt=Math.min(0.05,__rawDt);
+  // خطوات ثابتة للحركة: السرعة متبقاش متعلقة بعدد الفريمات (بحد أقصى ١٢ خطوة = ٠.٢ ث)
+  const __mvTotal=Math.min(0.2,__rawDt);
+  const __mvSteps=Math.max(1,Math.min(12,Math.ceil(__mvTotal/(1/60))));
+  const __mvDt=__mvTotal/__mvSteps;
   if(shake>0)shake=Math.max(0,shake-dt*2.2);
 
   if(state==='play'){
@@ -7947,7 +7952,8 @@ function loop(){
       const len=Math.hypot(mx,my);
       const fwdX=Math.cos(player.a),fwdY=Math.sin(player.a);
       const rightX=-fwdY,rightY=fwdX;
-      movePlayer(dt,(fwdX*(-my)+rightX*mx)/len,(fwdY*(-my)+rightY*mx)/len);
+      const __dx=(fwdX*(-my)+rightX*mx)/len, __dy=(fwdY*(-my)+rightY*mx)/len;
+      for(let __s=0;__s<__mvSteps;__s++) movePlayer(__mvDt,__dx,__dy);
     }else{player.run=false;player.stam=clamp(player.stam+dt*0.42,0,1);}
     for(const it of ITEMS){
       if(it.got||it.nearT)continue;
@@ -7976,7 +7982,7 @@ function loop(){
       }
     }
     wallClamp();
-    updCreature(dt);
+    for(let __s=0;__s<__mvSteps;__s++) updCreature(__mvDt);
     audioTick(dt);
     refreshPrompt();
     const dd=Math.hypot(creature.x-player.x,creature.y-player.y);
