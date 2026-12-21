@@ -6599,6 +6599,18 @@ function movePlayer(dt,mx,my){
 <script>
 function nearestTarget(){
   let best=null,bd=1e9;
+  // الباب اللي اللاعب واقف قصاده وواخد وشه فيه له أولوية على أي حاجة تانية جنبه
+  {let daB=1e9,daT=null;
+   const fx=Math.cos(player.a),fy=Math.sin(player.a);
+   for(const d of DOORS){
+     const cx=d.x+0.5,cy=d.y+0.5;
+     const dd=Math.hypot(cx-player.x,cy-player.y);
+     if(dd>1.65||dd<0.001)continue;
+     const dot=((cx-player.x)*fx+(cy-player.y)*fy)/dd;
+     if(dot<0.5)continue;
+     if(dd<daB){daB=dd;daT={type:d.exit?'exit':'door',d,dd};}
+   }
+   if(daT)return daT;}
   for(const p of PROPS){
     if(!p.hide)continue;
     const d=Math.hypot(p.x-player.x,p.y-player.y);
