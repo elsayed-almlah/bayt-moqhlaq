@@ -6173,15 +6173,35 @@ function setTarget(x,y){
       const d=(xx-tx)*(xx-tx)+(yy-ty)*(yy-ty);
       if(d<bd){bd=d;best=[xx,yy];}
     }
-    if(!best)return;
+    if(!best){
+      for(let k=0;k<12&&!creature.path.length;k++){
+        const q=PATROL[(Math.random()*PATROL.length)|0];
+        const qx=Math.floor(q[0]),qy=Math.floor(q[1]);
+        if(!cellOpen(qx,qy))continue;
+        creature.path=bfs(sx,sy,qx,qy);
+      }
+      return;
+    }
     tx=best[0];ty=best[1];
   }
   creature.path=bfs(sx,sy,tx,ty);
+  if(!creature.path.length){
+    for(let k=0;k<10&&!creature.path.length;k++){
+      const q=PATROL[(Math.random()*PATROL.length)|0];
+      const qx=Math.floor(q[0]),qy=Math.floor(q[1]);
+      if(!cellOpen(qx,qy))continue;
+      creature.path=bfs(sx,sy,qx,qy);
+    }
+    if(!creature.path.length){creature.tgt=null;creature.waitAt=0;}
+  }
 }
 function blockedC(x,y){
   return solid(x-0.14,y-0.14)||solid(x+0.14,y-0.14)||solid(x-0.14,y+0.14)||solid(x+0.14,y+0.14);
 }
 function creatureStep(dt,speed){
+  {const cx2=Math.floor(creature.x),cy2=Math.floor(creature.y);
+   const dHere=doorAt(cx2,cy2);
+   if(dHere&&!dHere.open){dHere.open=true;const sp=spatial(dHere.x+0.5,dHere.y+0.5);sCreak(sp.pan,Math.max(0.4,sp.vol));}}
   if(!creature.path.length)return false;
   const tx=creature.path[0][0],ty=creature.path[0][1];
   const dx=tx-creature.x,dy=ty-creature.y,d=Math.hypot(dx,dy);
@@ -6346,6 +6366,19 @@ function updCreature(dt){
     sGrowl(spatial(px,py).pan,0.85);toast('شافك! اجري',1500);
   }
   if(creature.grace>0)creature.grace-=dt;
+  if(creature._lx===undefined){creature._lx=creature.x;creature._ly=creature.y;creature._stall=0;}
+  if(Math.hypot(creature.x-creature._lx,creature.y-creature._ly)>0.03){creature._lx=creature.x;creature._ly=creature.y;creature._stall=0;}
+  else{
+    creature._stall+=dt;
+    if(creature._stall>1.2){
+      creature._stall=0;
+      creature.path=[];creature.repath=0;
+      for(const dd of DOORS){ if(!dd.open && Math.hypot(dd.x+0.5-creature.x,dd.y+0.5-creature.y)<2.4){ dd.open=true; } }
+      if(creature.state==='patrol'||creature.state==='search'||creature.state==='investigate'){
+        const q=PATROL[(Math.random()*PATROL.length)|0]; setTarget(q[0],q[1]);
+      } else { setTarget(px,py); }
+    }
+  }
   if(visLOS&&dist<2.2&&creature.grace<=0&&creature.state!=='chase'&&creature.state!=='hunt'){
     creature.state='chase';creature.hunt=0;creature.repath=0;
     if(typeof sSting==='function')sSting();
