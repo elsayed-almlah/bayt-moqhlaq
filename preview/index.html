@@ -6526,6 +6526,7 @@ function updCreature(dt){
       if(!creature.peekSpot){
         let best=null,bd=10.5;
         for(const s of hideSpots()){
+          if(s===creature.lastSpot)continue;
           const dh=Math.hypot(s.inside.x-creature.x,s.inside.y-creature.y);
           if(dh<bd){bd=dh;best=s;}
         }
@@ -6545,6 +6546,7 @@ function updCreature(dt){
           }
           if(creature.peekT2>2.2){
             if(player.spot===sp){creature.__peekAnn=0;caught(true);return;}
+            creature.lastSpot=sp;
             creature.peekSpot=null;creature.peekT2=0;creature.__peekAnn=0;
             creature.timer=Math.max(creature.timer,1.5);
           }
