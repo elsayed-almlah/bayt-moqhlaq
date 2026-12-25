@@ -5465,7 +5465,7 @@ function init3D(){
   clock=new THREE.Clock();
 
   // خامات PBR
-  MAT.wallpaper=stdMat('peel',null,1,1,{roughness:1.0,color:0x76766e});
+  MAT.wallpaper=stdMat('peel',null,1,1,{roughness:1.0,color:0x474741});
   MAT.wallpaper.normalMap=normFromDiffuse('peel',2.6);
   MAT.wallpaper.normalScale=new THREE.Vector2(0.85,0.85);
 (function(){
@@ -5528,10 +5528,10 @@ function init3D(){
   MAT.red=new THREE.MeshStandardMaterial({color:0x5c1f1a,roughness:0.9});
   MAT.blood=new THREE.MeshBasicMaterial({color:0x3a0d0a});
   // ===== إضاءة البيت =====
-  scene.add(new THREE.AmbientLight(0x4a525d,0.19));
-  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.33));
-  const amb=new THREE.AmbientLight(0x3a342c,0.09);scene.add(amb);
-  const moon=new THREE.DirectionalLight(0xa9c6ea,0.22);
+  scene.add(new THREE.AmbientLight(0x4a525d,0.10));
+  scene.add(new THREE.HemisphereLight(0x4e6076,0x33302c,0.17));
+  const amb=new THREE.AmbientLight(0x3a342c,0.045);scene.add(amb);
+  const moon=new THREE.DirectionalLight(0xa9c6ea,0.10);
   moon.position.set(18,26,40);moon.castShadow=false;scene.add(moon);
   // كشاف في إيد اللاعب
   const fl=new THREE.SpotLight(0xfff1d8,13.5,15,Math.PI/5.9,0.8,2);
@@ -5545,27 +5545,27 @@ function init3D(){
   // لمبة دافية واحدة في نص كل أوضة (أول واحدة بس هي اللي بتعمل ظل)
   window.__ROOMLIGHTS__=[];
   ROOMS.forEach((r,i)=>{
-    const __full=(r.id==='living')?1.50:(r.id==='bed'?0.10:(r.id==='bath'?0.21:(r.id==='kitchen'?0.78:0.70)));
+    const __full=(r.id==='living')?1.50:(r.id==='bed'?0.10:(r.id==='bath'?0.21:(r.id==='kitchen'?0.78:(r.id==='kids'?0.22:0.70))));
     const cx=(r.x0+r.x1)/2, cz=(r.y0+r.y1)/2;
     for(const off of [[-0.95,-0.7],[0.95,0.7]]){
-      const L=new THREE.PointLight(0xffe8cc,22*__full,5.2,2);
+      const L=new THREE.PointLight(0xffe8cc,22*__full*0.25,5.2,2);
       L.position.set(cx+off[0],1.72,cz+off[1]);
       L.castShadow=false;L.userData.base=L.intensity;
       scene.add(L);window.__ROOMLIGHTS__.push(L);
     }
   });
   for(const cxl of [4,11,18]){
-    const L=new THREE.PointLight(0x93a7c6,48,6.2,2);
+    const L=new THREE.PointLight(0x93a7c6,48*0.25,6.2,2);
     L.position.set(cxl,2.05,8.5);
     L.castShadow=false;L.userData.base=L.intensity;
     scene.add(L);window.__ROOMLIGHTS__.push(L);
   }
 
   // نور تعويضي لغرفة النوم (الزاوية البعيدة كانت واقعة تحت ٤٠)
-  {const L=new THREE.PointLight(0xffdcae,4,8.0,2);L.position.set(19.5,2.35,13.5);
+  {const L=new THREE.PointLight(0xffdcae,4*0.30,8.0,2);L.position.set(19.5,2.35,13.5);
    L.castShadow=false;L.userData.base=L.intensity;scene.add(L);window.__ROOMLIGHTS__.push(L);}
   // ضوء تعبئة للمطبخ — الأوضة كانت ظلمة والحواف مش بانت (شدة ٤٠ على ٢.١م، مدى ١١م)
-  {const L=new THREE.PointLight(0xffd9a8,40,11,2);L.position.set(4,2.1,13.5);
+  {const L=new THREE.PointLight(0xffd9a8,40*0.25,11,2);L.position.set(4,2.1,13.5);
    L.castShadow=false;L.userData.base=L.intensity;scene.add(L);window.__ROOMLIGHTS__.push(L);}
   buildHouse();
   if(typeof buildPropsDetailed==='function')buildPropsDetailed();else buildProps();
@@ -7855,7 +7855,7 @@ async function buildFurnitureModels(){
    {m:'painted_wooden_cabinet',x:22.35,z:3.2,f:'-x',s:0.80},
    {m:'Rockingchair_01',x:15.45,z:16.15,f:'+z',s:1.0},
    {m:'Shelf_01',x:9.32,z:12.5,f:'+x',s:0.90},
-   {m:'ClassicConsole_01',x:12.7,z:16.55,f:'-z',s:0.85},
+   {m:'ClassicConsole_01',x:11.75,z:16.62,f:'-z',s:0.45},
    {m:'ArmChair_01',x:22.1,z:16.1,ry:Math.atan2(20.6-22.1,13.2-16.1)+Math.PI,s:1.0},
    {m:'ClassicNightstand_01',x:22.6,z:13.7,f:'-x',s:0.90},
   );
