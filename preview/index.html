@@ -16,7 +16,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;color:#
 #slats{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;filter:brightness(.55) contrast(1.15);
   background:repeating-linear-gradient(90deg,rgba(0,0,0,.92) 0 10px,rgba(0,0,0,.06) 10px 24px) left top/27% 100% no-repeat,repeating-linear-gradient(90deg,rgba(0,0,0,.92) 0 10px,rgba(0,0,0,.06) 10px 24px) right top/27% 100% no-repeat,linear-gradient(90deg,rgba(0,0,0,.78) 0 18%,rgba(0,0,0,0) 33% 67%,rgba(0,0,0,.78) 82% 100%)}
 #slats.on{display:block}
-#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;transition:opacity .35s}
+body:not(.started) #hud{opacity:0 !important}
 #obj{position:absolute;top:calc(54px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   max-width:88%;text-align:center;padding:7px 13px;border-radius:11px;
   background:rgba(10,9,8,.74);border:1px solid rgba(200,175,140,.16);
@@ -29,13 +30,15 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;color:#
   background:rgba(10,9,8,.45);border:1px solid rgba(200,175,140,.18);
   border-radius:12px;padding:6px 10px;white-space:nowrap}
 #keyChip b{color:#e8b464;font-weight:600}
-#inv{position:absolute;bottom:calc(372px + env(safe-area-inset-bottom));left:12px;width:126px;
-  font-size:11px;line-height:1.7;color:#9b9285;text-shadow:0 2px 6px #000;text-align:right}
+#inv{position:absolute;top:calc(104px + env(safe-area-inset-top));left:10px;width:104px;
+  font-size:10.5px;line-height:1.5;color:#9b9285;text-shadow:0 2px 6px #000;text-align:right;
+  transition:opacity .4s;opacity:1}
 #inv .box{border:1px solid rgba(200,175,140,.18);background:rgba(10,9,8,.5);border-radius:9px;padding:6px 9px}
 #inv .h{color:#9a9082;font-size:11.5px;letter-spacing:.2px;margin-bottom:2px}
 #inv .it{color:#e6d4ae;font-size:12.5px;line-height:1.35}
-#prompt{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);text-align:center;
-  font-size:14px;color:#efe6d6;text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.9);opacity:0;transition:opacity .18s}
+#prompt{position:absolute;left:50%;top:calc(150px + env(safe-area-inset-top));transform:translateX(-50%);
+  max-width:86vw;text-align:center;font-size:12.5px;line-height:1.45;
+  color:#efe6d6;text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.9);opacity:0;transition:opacity .3s}
 #prompt.on{opacity:1}
 #prompt small{display:block;font-size:11px;color:#a89d8c;margin-top:4px}
 #helpBtn{position:absolute;top:calc(12px + env(safe-area-inset-top));left:84px;line-height:1.15;
@@ -5416,7 +5419,7 @@ const PATROL=[[12,8.5],[4,8.5],[19,8.5],[12,15],[18,13.5],[10,13],[4,13.5],[10,3
 /* ============ المشهد ثلاثي الأبعاد ============ */
 
 let renderer,scene,camera,clock;
-let __composer=null,__bloom=null,__postOn=true,__fpsAcc=0,__fpsN=0,__lowShadow=0,__lowPost=0;
+let __composer=null,__bloom=null,__postOn=false,__fpsAcc=0,__fpsN=0,__lowShadow=0,__lowPost=0;
 const MAT={};
 const meshes={doors:{},items:{},props:[]};
 let creatureGroup=null,creatureParts=null;
@@ -6765,6 +6768,7 @@ function setPrompt(txt,sub){
   if(!txt){p.classList.remove('on');p.innerHTML='';return;}
   p.innerHTML=txt+(sub?'<small>'+sub+'</small>':'');
   p.classList.add('on');
+  clearTimeout(window.__prompT);window.__prompT=setTimeout(()=>{p.classList.remove('on');},4000);
 }
 function updateObj(){
   let s='';
@@ -6788,6 +6792,8 @@ function updateInv(){
   if(inv.mainKey)l.push('مفتاح الباب الرئيسي');
   if(codeDigits.some(Boolean))l.push('ورقة الكود');
   $('invList').innerHTML=l.length?l.map(x=>'<span class="it">'+x+'</span>').join('<br>'):'مفيش حاجة';
+  const iv=$('inv');if(iv){iv.style.opacity='1';clearTimeout(window.__invT);
+    window.__invT=setTimeout(()=>{iv.style.opacity='0';},4000);}
 }
 
 /* ---------- حركة ---------- */
@@ -7138,7 +7144,7 @@ window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause();});
 
 /* ---------- أزرار ---------- */
-$('startBtn').onclick=()=>startGame();
+$('startBtn').onclick=()=>{document.body.classList.add('started');startGame();};
 $('actBtn').onclick=doAction;
 function hideToggle(){
   if(state==='hidden'){doAction();return;}
@@ -8131,12 +8137,12 @@ function adaptiveQuality(){
   adaptiveQuality.last=now;
   qCool-=ftEma;
   try{
-    if(ftEma>0.040&&pr>0.6){pr=Math.max(0.6,+(pr-0.2).toFixed(2));renderer.setPixelRatio(pr);qCool=0.8;qDown=0;qUp=0;return;}
+    if(ftEma>0.040&&pr>0.45){pr=Math.max(0.45,+(pr-0.2).toFixed(2));renderer.setPixelRatio(pr);qCool=0.8;qDown=0;qUp=0;return;}
   }catch(e){}
   if(qCool>0)return;
   if(ftEma>0.026){qDown++;qUp=0;}else if(ftEma<0.0165){qUp++;qDown=0;}else{qDown=0;qUp=0;}
   try{
-    if(qDown>=6&&pr>0.6){pr=Math.max(0.6,+(pr-0.15).toFixed(2));renderer.setPixelRatio(pr);qDown=0;qCool=1.0;}
+    if(qDown>=6&&pr>0.45){pr=Math.max(0.45,+(pr-0.15).toFixed(2));renderer.setPixelRatio(pr);qDown=0;qCool=1.0;}
     else if(qUp>=50&&pr<(window.__PRMAX__||1.25)){pr=window.__PRMAX__||1.25;renderer.setPixelRatio(pr);qUp=0;qCool=3.0;}
   }catch(e){}
 }
